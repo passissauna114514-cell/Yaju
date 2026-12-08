@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MEME://OVERDRIVE - 810 PROTOCOL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-ui: 'Chakra Petch', 'Noto Sans JP', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --bg-deep: #07090d;
+    --bg-panel: #10141d;
+    --bg-panel-2: #161c28;
+    --bg-hover: #1d2536;
+    --border-dim: rgba(255, 255, 255, 0.09);
+    --border-mid: rgba(255, 255, 255, 0.18);
+    --accent: #00e5ff;
+    --accent-dim: rgba(0, 229, 255, 0.14);
+    --warn: #ff3b5c;
+    --gold: #eab308;
+    --green: #22c55e;
+    --neon-pink: #ff2a85;
+    --text-main: #e6edf5;
+    --text-sub: #8292ab;
+    --text-muted: #4b586e;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #040508;
+    color: var(--text-main);
+    font-family: var(--font-ui);
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    touch-action: manipulation;
+  }
+
+  .env-backdrop {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(0, 229, 255, 0.06) 0%, transparent 45%),
+      radial-gradient(circle at 80% 80%, rgba(255, 59, 92, 0.05) 0%, transparent 45%),
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #client-shell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 1140px;
+    max-height: 760px;
+    background: linear-gradient(165deg, #0d1119 0%, #080b10 100%);
+    border: 1px solid var(--border-mid);
+    box-shadow: 0 30px 90px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 1;
+  }
+  @media (max-width: 900px) {
+    #client-shell { max-width: 100%; max-height: 100%; border: none; }
+  }
+
+  .scanlines {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.14) 0px, rgba(0,0,0,0.14) 1px, transparent 1px, transparent 3px);
+    pointer-events: none; z-index: 70; opacity: 0.32;
+  }
+  #fx-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 68;
+  }
+
+  .svg-icon {
+    width: 18px; height: 18px; fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; flex-shrink: 0;
+  }
+  .clip-cut { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+  .clip-cut-sm { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
+
+  .tac-btn {
+    position: relative; font-family: var(--font-ui); font-weight: 700; letter-spacing: 0.08em;
+    border: 1px solid var(--border-mid); background: linear-gradient(180deg, #1b2230 0%, #121722 100%);
+    color: var(--text-main); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    gap: 8px; transition: all 0.12s ease; text-transform: uppercase; outline: none;
+  }
+  .tac-btn:hover { border-color: var(--accent); background: linear-gradient(180deg, #222c3f 0%, #161d2b 100%); }
+  .tac-btn:active { transform: translateY(1px) scale(0.985); }
+  .tac-btn-primary {
+    background: linear-gradient(180deg, #00c4db 0%, #008ca3 100%); border-color: #6ff3ff;
+    color: #030a0f; font-weight: 900; box-shadow: 0 0 20px rgba(0,229,255,0.25);
+  }
+  .tac-btn-warn { background: linear-gradient(180deg, #d92647 0%, #99132c 100%); border-color: #ff758e; color: #fff; }
+  .tac-btn-gold { background: linear-gradient(180deg, #eab308 0%, #a17704 100%); border-color: #fde047; color: #140e00; font-weight: 900; }
+  .tac-btn-disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+
+  /* ====================
+     ブート画面
+     ==================== */
+  #boot-screen {
+    position: absolute; inset: 0; z-index: 250;
+    background: radial-gradient(circle at 50% 45%, #121a29 0%, #06080c 100%);
+    display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 32px;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  #boot-screen.hidden { opacity: 0; transform: scale(1.03); pointer-events: none; }
+  .boot-tag {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.25em; color: var(--accent);
+    border: 1px solid rgba(0,229,255,0.4); padding: 4px 12px; background: rgba(0,229,255,0.06); margin-bottom: 14px;
+  }
+  .boot-title { font-size: clamp(30px, 6vw, 52px); font-weight: 900; letter-spacing: 0.08em; margin: 0; color: #fff; }
+  .boot-title span { color: var(--accent); }
+  .boot-sub { font-family: var(--font-mono); font-size: 12px; color: var(--text-sub); margin-top: 6px; letter-spacing: 0.14em; }
+  .boot-keys-preview { display: flex; gap: 10px; margin: 24px 0; }
+  .key-cap {
+    width: 44px; height: 44px; border: 1px solid var(--border-mid);
+    background: linear-gradient(180deg, #1b2230, #0e121a); box-shadow: 0 4px 0 #05070a;
+    display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-weight: 800; font-size: 16px;
+  }
+  .boot-progress-wrap { width: 100%; max-width: 340px; }
+  .boot-bar-track { height: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .boot-bar-fill { width: 0%; height: 100%; background: var(--accent); box-shadow: 0 0 12px var(--accent); transition: width 0.15s linear; }
+  .boot-log { font-family: var(--font-mono); font-size: 11px; color: var(--text-sub); margin-top: 10px; display: flex; justify-content: space-between; }
+  #btn-enter-client { display: none; margin-top: 24px; padding: 13px 38px; font-size: 15px; }
+
+  /* ====================
+     常駐トップHUD
+     ==================== */
+  #top-hud {
+    height: 60px; background: linear-gradient(180deg, #131824 0%, #0d111a 100%);
+    border-bottom: 1px solid var(--border-mid); padding: 0 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; z-index: 30; flex-shrink: 0;
+  }
+  .op-badge-btn {
+    display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border-dim); padding: 5px 12px 5px 6px; cursor: pointer;
+  }
+  .op-badge-btn:hover { border-color: var(--accent); }
+  .op-emblem { width: 36px; height: 36px; background: #0a0d14; border: 1px solid var(--accent); display: flex; align-items: center; justify-content: center; color: var(--accent); }
+  .op-meta { display: flex; flex-direction: column; min-width: 100px; }
+  .op-name-row { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+  .op-lv { font-family: var(--font-mono); font-size: 10px; background: var(--accent-dim); color: var(--accent); padding: 1px 5px; border: 1px solid rgba(0,229,255,0.3); }
+  .op-exp-track { width: 100%; height: 3px; background: rgba(255,255,255,0.08); margin-top: 5px; }
+  .op-exp-fill { height: 100%; background: var(--accent); transition: width 0.4s ease; }
+
+  .hud-resources { display: flex; align-items: center; gap: 8px; }
+  .res-chip {
+    display: flex; align-items: center; gap: 7px; background: #080b10;
+    border: 1px solid var(--border-dim); padding: 5px 9px; font-family: var(--font-mono); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .res-plus { width: 16px; height: 16px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--accent); }
+  .hud-sys-btns { display: flex; gap: 8px; }
+  .sys-icon-btn {
+    position: relative; width: 36px; height: 36px; background: #141a26; border: 1px solid var(--border-mid);
+    color: var(--text-main); display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .sys-icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .badge-count {
+    position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px;
+    background: var(--warn); color: #fff; font-family: var(--font-mono); font-size: 10px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  @media (max-width: 768px) {
+    #top-hud { padding: 0 10px; gap: 6px; }
+    .op-meta { min-width: 68px; }
+    .res-chip { padding: 4px 6px; font-size: 11px; }
+    .res-plus { display: none; }
+  }
+
+  /* ====================
+     ワークスペース & ナビ
+     ==================== */
+  #workspace { flex: 1; display: flex; overflow: hidden; position: relative; }
+  #nav-rail {
+    width: 210px; background: #0b0e15; border-right: 1px solid var(--border-dim);
+    display: flex; flex-direction: column; padding: 12px 10px; gap: 6px; z-index: 25; flex-shrink: 0;
+  }
+  .nav-group-lbl { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.16em; color: var(--text-muted); padding: 6px 8px 2px; }
+  .nav-item {
+    position: relative; width: 100%; padding: 11px 12px; background: transparent; border: 1px solid transparent;
+    color: var(--text-sub); font-family: var(--font-ui); font-size: 13px; font-weight: 700; letter-spacing: 0.08em;
+    display: flex; align-items: center; gap: 11px; cursor: pointer; text-align: left;
+  }
+  .nav-item:hover { color: var(--text-main); background: rgba(255,255,255,0.03); }
+  .nav-item.active {
+    color: var(--accent); background: linear-gradient(90deg, rgba(0,229,255,0.13) 0%, transparent 100%);
+    border-left: 3px solid var(--accent); border-top: 1px solid rgba(0,229,255,0.22); border-bottom: 1px solid rgba(0,229,255,0.22);
+  }
+  .nav-item.mode-ranking.active {
+    color: var(--gold); background: linear-gradient(90deg, rgba(234,179,8,0.14) 0%, transparent 100%);
+    border-left: 3px solid var(--gold); border-top: 1px solid rgba(234,179,8,0.25); border-bottom: 1px solid rgba(234,179,8,0.25);
+  }
+  .nav-sub { font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); display: block; margin-top: 1px; }
+  .nav-footer-info {
+    margin-top: auto; padding: 10px; border: 1px solid var(--border-dim); background: rgba(255,255,255,0.02);
+    font-family: var(--font-mono); font-size: 10px; color: var(--text-sub); line-height: 1.6;
+  }
+  @media (max-width: 768px) {
+    #workspace { flex-direction: column-reverse; }
+    #nav-rail { width: 100%; height: 60px; flex-direction: row; padding: 4px; border-right: none; border-top: 1px solid var(--border-mid); }
+    .nav-group-lbl, .nav-sub, .nav-footer-info { display: none; }
+    .nav-item { flex: 1; flex-direction: column; justify-content: center; padding: 4px; gap: 3px; font-size: 10px; text-align: center; }
+    .nav-item.active { border-left: 1px solid rgba(0,229,255,0.2); border-top: 2px solid var(--accent); }
+    .nav-item.mode-ranking.active { border-left: 1px solid rgba(234,179,8,0.2); border-top: 2px solid var(--gold); }
+  }
+
+  #main-viewport { flex: 1; position: relative; overflow: hidden; background: radial-gradient(circle at 75% 20%, rgba(22,30,46,0.55) 0%, transparent 60%); }
+  .tab-view {
+    position: absolute; inset: 0; overflow-y: auto; padding: 16px 20px;
+    opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity 0.2s ease, transform 0.2s ease;
+    scrollbar-width: thin; scrollbar-color: #2c374d transparent;
+    display: flex; flex-direction: column;
+  }
+  .tab-view.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
+
+  .section-head {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 1px solid var(--border-dim); padding-bottom: 10px; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; flex-shrink: 0;
+  }
+  .section-title { font-size: 20px; font-weight: 700; letter-spacing: 0.06em; margin: 0; }
+  .section-code { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+
+  .mode-switch-pill { display: inline-flex; border: 1px solid var(--border-mid); background: #080b10; padding: 2px; gap: 2px; }
+  .mode-pill-btn { border: none; background: transparent; color: var(--text-sub); font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 5px 12px; cursor: pointer; }
+  .mode-pill-btn.active-story { background: var(--accent); color: #04080d; }
+  .mode-pill-btn.active-rank { background: var(--gold); color: #120d00; }
+
+  /* ====================
+     TAB 1: ストーリーモード（スクロール不要・1画面完結タイル地図）
+     ==================== */
+  #view-story { overflow: hidden; }
+
+  .story-full-map-wrap {
+    flex: 1;
+    position: relative;
+    background: #080b11;
+    border: 1px solid var(--border-mid);
+    overflow: hidden;
+    background-image:
+      radial-gradient(circle at 50% 50%, rgba(0, 229, 255, 0.05) 0%, transparent 70%),
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 34px 34px, 34px 34px;
+  }
+
+  .map-zone-banner {
+    position: absolute; left: 12px; font-family: var(--font-mono); font-size: 10px;
+    color: var(--text-muted); letter-spacing: 0.14em; pointer-events: none;
+  }
+
+  #story-path-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2;
+  }
+
+  .map-tile-node {
+    position: absolute;
+    width: clamp(92px, 16vw, 134px);
+    transform: translate(-50%, -50%);
+    z-index: 5;
+    cursor: pointer;
+    background: #111622;
+    border: 1px solid var(--border-mid);
+    padding: 7px 9px;
+    text-align: center;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.75);
+  }
+  .map-tile-node:hover:not(.locked) {
+    transform: translate(-50%, -56%) scale(1.04);
+    border-color: var(--accent);
+    z-index: 8;
+  }
+  .map-tile-node.cleared { border-color: rgba(0,229,255,0.55); background: linear-gradient(180deg, #131c2b, #0e141f); }
+  .map-tile-node.current {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 26px rgba(0,229,255,0.45);
+    background: linear-gradient(180deg, #122a3a, #0c1622);
+    z-index: 7;
+  }
+  .map-tile-node.boss { border-color: rgba(255,59,92,0.7); }
+  .map-tile-node.locked { opacity: 0.4; cursor: not-allowed; background: #0a0d13; }
+
+  .tile-id { font-family: var(--font-mono); font-size: 10px; color: var(--text-sub); display: flex; justify-content: space-between; }
+  .tile-name { font-size: clamp(10px, 1.5vw, 12px); font-weight: 800; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile-stars { margin-top: 5px; display: flex; justify-content: center; gap: 3px; }
+  .tile-pip { width: 14px; height: 4px; background: rgba(255,255,255,0.12); }
+  .tile-pip.on { background: var(--gold); box-shadow: 0 0 6px rgba(234,179,8,0.7); }
+
+  /* マップ上の現在地マーカー */
+  .you-marker {
+    position: absolute;
+    top: -26px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: #03090e;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 900;
+    padding: 2px 7px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    box-shadow: 0 0 12px var(--accent);
+    animation: markerFloat 1.4s ease-in-out infinite;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .you-marker::after {
+    content: '';
+    position: absolute;
+    bottom: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 5px solid var(--accent);
+  }
+  @keyframes markerFloat { 0%,100%{ transform:translate(-50%, 0); } 50%{ transform:translate(-50%, -5px); } }
+
+  .map-bottom-hint {
+    position: absolute;
+    bottom: 10px;
+    right: 12px;
+    background: rgba(10, 14, 22, 0.88);
+    border: 1px solid var(--border-mid);
+    padding: 6px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-sub);
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  /* ====================
+     TAB 2: ランキングモード
+     ==================== */
+  .events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .event-card {
+    background: var(--bg-panel); border: 1px solid var(--border-mid); padding: 15px; cursor: pointer;
+    transition: all 0.15s ease; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .event-card:hover { border-color: var(--gold); background: var(--bg-panel-2); transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.45); }
+  .event-card.dopagaki { border-color: rgba(255, 42, 133, 0.55); background: linear-gradient(135deg, rgba(255,42,133,0.08), var(--bg-panel)); }
+  .event-card.dopagaki:hover { border-color: var(--neon-pink); box-shadow: 0 0 25px rgba(255,42,133,0.3); }
+  .event-tag { font-family: var(--font-mono); font-size: 10px; color: var(--gold); letter-spacing: 0.12em; border: 1px solid rgba(234,179,8,0.35); background: rgba(234,179,8,0.08); padding: 2px 8px; display: inline-block; }
+  .event-title { font-size: 18px; font-weight: 800; margin: 6px 0 4px; }
+  .event-desc { font-size: 12px; color: var(--text-sub); line-height: 1.5; }
+  .event-foot { border-top: 1px solid var(--border-dim); padding-top: 10px; display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; }
+
+  .rank-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 12px; }
+  .rank-table th { text-align: left; color: var(--text-sub); font-size: 10px; padding: 8px 10px; border-bottom: 1px solid var(--border-mid); }
+  .rank-table td { padding: 10px; border-bottom: 1px solid var(--border-dim); }
+  .rank-row-me { background: rgba(0,229,255,0.12); color: #fff; }
+  .rank-row-me td:first-child { border-left: 3px solid var(--accent); }
+  .rank-num-1 { color: var(--gold); font-weight: 900; }
+
+  /* ====================
+     その他タブ
+     ==================== */
+  .op-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 820px) { .op-grid { grid-template-columns: 1fr; } }
+  .tac-card { background: var(--bg-panel); border: 1px solid var(--border-mid); padding: 16px; }
+  .card-label { font-family: var(--font-mono); font-size: 11px; color: var(--accent); letter-spacing: 0.12em; margin-bottom: 12px; }
+  .profile-banner { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .emblem-large { width: 66px; height: 66px; border: 1px solid var(--accent); background: #080b10; display: flex; align-items: center; justify-content: center; color: var(--accent); }
+  .emblem-picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .emblem-opt { aspect-ratio: 1; background: #0a0d14; border: 1px solid var(--border-dim); display: flex; align-items: center; justify-content: center; color: var(--text-sub); cursor: pointer; }
+  .emblem-opt.selected { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+  .key-stats-bars { display: flex; flex-direction: column; gap: 9px; }
+  .kbar-row { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 12px; }
+  .kbar-key { width: 28px; height: 28px; border: 1px solid var(--border-mid); background: #0a0d14; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+  .kbar-track { flex: 1; height: 8px; background: rgba(255,255,255,0.06); }
+  .kbar-fill { height: 100%; background: var(--accent); }
+  .metrics-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .metric-box { background: #0b0e15; border: 1px solid var(--border-dim); padding: 10px 12px; }
+  .metric-val { font-family: var(--font-mono); font-size: 19px; font-weight: 800; margin-top: 4px; }
+  .spec-lbl { font-family: var(--font-mono); font-size: 10px; color: var(--text-sub); }
+  .spec-val { font-family: var(--font-mono); font-size: 14px; font-weight: 700; margin-top: 2px; }
+  .brief-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .spec-item { background: #0b0e15; border: 1px solid var(--border-dim); padding: 8px 10px; }
+
+  .ach-list { display: flex; flex-direction: column; gap: 10px; }
+  .ach-row { background: var(--bg-panel); border: 1px solid var(--border-dim); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .ach-row.ready { border-color: var(--gold); background: linear-gradient(90deg, rgba(234,179,8,0.08), var(--bg-panel)); }
+  .ach-prog-bar { width: 220px; max-width: 100%; height: 4px; background: rgba(255,255,255,0.08); margin-top: 8px; }
+  .ach-prog-fill { height: 100%; background: var(--accent); }
+  .supply-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .supply-card { background: var(--bg-panel); border: 1px solid var(--border-mid); padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+
+  /* ====================
+     モーダル群
+     ==================== */
+  .modal-backdrop {
+    position: absolute; inset: 0; background: rgba(3,5,8,0.84); backdrop-filter: blur(6px);
+    z-index: 100; display: flex; align-items: center; justify-content: center; padding: 18px;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+  .modal-win { width: 100%; max-width: 500px; background: #101520; border: 1px solid var(--border-mid); box-shadow: 0 25px 60px rgba(0,0,0,0.85); }
+  .modal-head { background: #161d2b; padding: 13px 18px; border-bottom: 1px solid var(--border-dim); display: flex; justify-content: space-between; align-items: center; }
+  .modal-body { padding: 18px; max-height: 78vh; overflow-y: auto; }
+  .set-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-dim); font-size: 13px; gap: 10px; }
+  .set-input { background: #080b10; border: 1px solid var(--border-mid); color: #fff; padding: 8px 12px; font-family: var(--font-mono); font-size: 13px; width: 100%; }
+  .toggle-sw { width: 48px; height: 24px; background: #1b2230; border: 1px solid var(--border-mid); position: relative; cursor: pointer; }
+  .toggle-sw.on { border-color: var(--accent); background: rgba(0,229,255,0.2); }
+  .toggle-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: var(--text-sub); transition: transform 0.15s ease; }
+  .toggle-sw.on::after { transform: translateX(24px); background: var(--accent); }
+
+  .module-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .module-btn { background: #0b0e15; border: 1px solid var(--border-dim); padding: 8px; text-align: center; cursor: pointer; color: var(--text-sub); }
+  .module-btn.active { border-color: var(--accent); background: var(--accent-dim); color: var(--text-main); }
+
+  /* ストーリーダイアログ */
+  #story-dialogue-overlay {
+    position: absolute; inset: 0; z-index: 130;
+    background: linear-gradient(180deg, rgba(6,9,14,0.93) 0%, rgba(10,15,24,0.98) 100%);
+    display: flex; flex-direction: column; justify-content: space-between; padding: 24px;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+  }
+  #story-dialogue-overlay.active { opacity: 1; pointer-events: auto; }
+  .story-stage-visual { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .holo-avatar-frame {
+    width: 130px; height: 130px; border: 1px solid var(--accent);
+    background: radial-gradient(circle, rgba(0,229,255,0.16) 0%, rgba(0,0,0,0.6) 70%);
+    display: flex; align-items: center; justify-content: center; color: var(--accent); margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .dialogue-box { background: #0d121c; border: 1px solid var(--border-mid); border-top: 2px solid var(--accent); padding: 18px 22px; min-height: 135px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
+  .dialogue-speaker { font-family: var(--font-mono); font-size: 12px; font-weight: 800; color: var(--accent); margin-bottom: 8px; }
+  .dialogue-text { font-size: 15px; line-height: 1.65; color: #f1f5f9; }
+
+  /* 開始演出シネマティック */
+  #launch-cinematic {
+    position: absolute; inset: 0; z-index: 160; background: #04060a;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  #launch-cinematic.active { opacity: 1; pointer-events: auto; }
+  .cinematic-ring {
+    width: 170px; height: 170px; border: 2px solid rgba(0,229,255,0.25);
+    border-top-color: var(--accent); border-bottom-color: var(--warn); border-radius: 50%;
+    animation: spinRing 0.9s linear infinite;
+  }
+  @keyframes spinRing { to { transform: rotate(360deg); } }
+  .cinematic-num { position: absolute; font-family: var(--font-mono); font-size: 54px; font-weight: 900; color: #fff; text-shadow: 0 0 25px var(--accent); }
+
+  /* ====================
+     ミニゲーム本編 (4列 & 6列 + ドパガキ演出)
+     ==================== */
+  #minigame-overlay {
+    position: absolute; inset: 0; z-index: 150; background: #ffffff;
+    display: flex; flex-direction: column; opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  #minigame-overlay.active { opacity: 1; pointer-events: auto; }
+
+  .mg-topbar {
+    height: 44px; padding: 0 14px; background: #0c1018; border-bottom: 2px solid #9ad9e8;
+    color: #fff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20;
+  }
+  .mg-stats-strip { display: flex; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 13px; }
+
+  .piano-board-wrap {
+    position: relative; flex: 1; width: 100%; background: #ffffff; overflow: hidden; touch-action: none;
+  }
+
+  .piano-grid {
+    width: 100%; height: 100%; display: grid;
+    grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr);
+    position: relative; z-index: 2;
+  }
+  .piano-grid.cols-6 {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .piano-cell {
+    border-right: 1px solid #bce3ec; border-bottom: 1px solid #bce3ec;
+    background: #ffffff; position: relative; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; cursor: pointer; transition: background-color 0.06s ease;
+  }
+  .piano-grid.cols-4 .piano-cell:nth-child(4n) { border-right: none; }
+  .piano-grid.cols-6 .piano-cell:nth-child(6n) { border-right: none; }
+  .piano-cell.row-3 { border-bottom: none; }
+  .piano-cell.target-row-hint::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+    background: rgba(0, 180, 216, 0.28); pointer-events: none;
+  }
+  .piano-cell.error-flash { background: #ffccd5 !important; }
+  .piano-cell.hit-flash { background: #d6f5ff !important; }
+
+  .meme-tile-img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; animation: dropStep 0.06s ease-out; }
+  @keyframes dropStep { from { transform: translateY(-16%); opacity: 0.85; } to { transform: translateY(0); opacity: 1; } }
+
+  .center-big-timer {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Arial', sans-serif;
+    font-size: clamp(54px, 13vw, 128px); font-weight: 400; letter-spacing: 0.02em;
+    color: rgba(210, 65, 65, 0.58); pointer-events: none; z-index: 10; white-space: nowrap;
+  }
+  .col-key-hint {
+    position: absolute; bottom: 6px; left: 8px; font-family: var(--font-mono); font-size: 11px;
+    font-weight: 700; color: rgba(0, 120, 150, 0.35); pointer-events: none; z-index: 3;
+  }
+
+  /* ドパガキモード用・過剰エフェクトスタイル */
+  #minigame-overlay.dopagaki-active .piano-board-wrap {
+    background: linear-gradient(135deg, #15002b, #001a2e, #240014);
+    background-size: 300% 300%;
+    animation: bgShift 2s ease infinite;
+  }
+  #minigame-overlay.dopagaki-active .piano-cell {
+    background: rgba(12, 16, 28, 0.72);
+    border-color: rgba(0, 229, 255, 0.35);
+  }
+  #minigame-overlay.dopagaki-active .piano-cell.hit-flash {
+    background: rgba(255, 42, 133, 0.65) !important;
+    box-shadow: inset 0 0 25px #fff;
+  }
+  #minigame-overlay.dopagaki-active .center-big-timer {
+    color: rgba(255, 230, 0, 0.7);
+    text-shadow: 0 0 25px #ff2a85, 0 0 50px #00e5ff;
+    font-weight: 900;
+  }
+  #minigame-overlay.dopagaki-active .col-key-hint {
+    color: rgba(0, 229, 255, 0.65);
+  }
+  @keyframes bgShift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+
+  .dopa-shake {
+    animation: shakeFrame 0.1s linear;
+  }
+  @keyframes shakeFrame {
+    0% { transform: translate(0, 0) scale(1.01); }
+    25% { transform: translate(-4px, 3px) scale(1.015); }
+    50% { transform: translate(4px, -3px) scale(1.01); }
+    75% { transform: translate(-3px, -2px) scale(1.015); }
+    100% { transform: translate(0, 0) scale(1); }
+  }
+
+  .dopa-callout {
+    position: absolute;
+    font-family: var(--font-mono);
+    font-weight: 900;
+    font-size: clamp(20px, 4vw, 34px);
+    color: #fff;
+    text-shadow: 0 0 12px #ff2a85, 0 0 24px #00e5ff;
+    pointer-events: none;
+    z-index: 25;
+    animation: popFloat 0.55s ease-out forwards;
+  }
+  @keyframes popFloat {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.7); }
+    30% { opacity: 1; transform: translate(-50%, -18px) scale(1.18); }
+    100% { opacity: 0; transform: translate(-50%, -55px) scale(0.95); }
+  }
+
+  /* トースト */
+  #toast-area { position: absolute; top: 70px; right: 20px; z-index: 190; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast-msg {
+    background: #121824; border: 1px solid var(--accent); border-left: 4px solid var(--accent);
+    padding: 10px 16px; font-family: var(--font-mono); font-size: 12px; color: #fff;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.7); animation: slideIn 0.2s ease, fadeOut 0.25s ease 2.4s forwards;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes fadeOut { to { opacity: 0; transform: translateY(-6px); } }
+</style>
+</head>
+<body>
+
+<div class="env-backdrop"></div>
+
+<div id="client-shell">
+  <div class="scanlines" id="scanlines"></div>
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- 起動ブート画面 -->
+  <div id="boot-screen">
+    <div class="boot-tag">SYS_VER 5.0 // SHIMOKITAZAWA 810 PROTOCOL</div>
+    <h1 class="boot-title">MEME<span>://</span>OVERDRIVE</h1>
+    <div class="boot-sub">4-KEY / 6-KEY TACTICAL RHYTHM TERMINAL</div>
+
+    <div class="boot-keys-preview">
+      <div class="key-cap">D</div><div class="key-cap">F</div><div class="key-cap">J</div><div class="key-cap">K</div>
+    </div>
+
+    <div class="boot-progress-wrap" id="boot-progress-wrap">
+      <div class="boot-bar-track"><div class="boot-bar-fill" id="boot-bar-fill"></div></div>
+      <div class="boot-log"><span id="boot-status">CONNECTING TO SHIMOKITAZAWA...</span><span id="boot-pct">0%</span></div>
+    </div>
+
+    <button class="tac-btn tac-btn-primary clip-cut" id="btn-enter-client">INITIALIZE TERMINAL (ENTER)</button>
+  </div>
+
+  <!-- 常駐トップHUD -->
+  <header id="top-hud">
+    <div class="op-badge-btn clip-cut-sm" id="btn-hud-profile">
+      <div class="op-emblem" id="hud-emblem"></div>
+      <div class="op-meta">
+        <div class="op-name-row">
+          <span id="hud-name">TADOKORO</span>
+          <span class="op-lv">LV.<span id="hud-lv">1</span></span>
+        </div>
+        <div class="op-exp-track"><div class="op-exp-fill" id="hud-exp-bar" style="width:35%"></div></div>
+      </div>
+    </div>
+
+    <div class="hud-resources">
+      <div class="res-chip" onclick="quickGoShop()" title="アイスティー・エナジー">
+        <svg class="svg-icon" style="color:var(--accent);" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span><span id="hud-en">120</span>/120</span>
+        <span class="res-plus">+</span>
+      </div>
+      <div class="res-chip" onclick="quickGoShop()">
+        <svg class="svg-icon" style="color:var(--gold);" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h6M9 14h6"/></svg>
+        <span id="hud-credits">2,400</span>
+        <span class="res-plus">+</span>
+      </div>
+      <div class="res-chip" onclick="quickGoShop()">
+        <svg class="svg-icon" style="color:#d946ef;" viewBox="0 0 24 24"><polygon points="12 2 22 9 12 22 2 9"/></svg>
+        <span id="hud-cores">60</span>
+        <span class="res-plus">+</span>
+      </div>
+    </div>
+
+    <div class="hud-sys-btns">
+      <button class="sys-icon-btn" id="btn-mail" title="受信ログ / 報酬">
+        <svg class="svg-icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16"/><polyline points="22,6 12,13 2,6"/></svg>
+        <span class="badge-count" id="mail-badge">2</span>
+      </button>
+      <button class="sys-icon-btn" id="btn-settings" title="設定 (画像・音声差し替え)">
+        <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.09H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="toast-area"></div>
+
+  <!-- ワークスペース -->
+  <div id="workspace">
+    <nav id="nav-rail">
+      <div class="nav-group-lbl">GAME MODES</div>
+      <button class="nav-item active" data-tab="view-story">
+        <svg class="svg-icon" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        <div>STORY<span class="nav-sub">SHIMOKITA MAP</span></div>
+      </button>
+      <button class="nav-item mode-ranking" data-tab="view-ranking">
+        <svg class="svg-icon" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        <div>RANKING<span class="nav-sub">6 EVENTS</span></div>
+      </button>
+
+      <div class="nav-group-lbl">TERMINAL</div>
+      <button class="nav-item" data-tab="view-operator">
+        <svg class="svg-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <div>OPERATOR<span class="nav-sub">STATS &amp; PROFILE</span></div>
+      </button>
+      <button class="nav-item" data-tab="view-directives">
+        <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <div>DIRECTIVES<span class="nav-sub">ACHIEVEMENTS</span></div>
+        <span class="badge-count" id="ach-badge" style="top:10px; right:10px; display:none;">0</span>
+      </button>
+      <button class="nav-item" data-tab="view-supply">
+        <svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        <div>SUPPLY<span class="nav-sub">BLACK MARKET</span></div>
+      </button>
+
+      <div class="nav-footer-info">
+        <div>KEYS: <span style="color:var(--accent);">D F J K</span> / <span style="color:var(--gold);">S D F J K L</span></div>
+        <div style="margin-top:6px; display:flex; flex-direction:column; gap:4px;">
+          <button class="tac-btn" style="width:100%; padding:5px; font-size:10px;" onclick="triggerMemeUpload()">CHANGE IMAGE</button>
+          <button class="tac-btn" style="width:100%; padding:5px; font-size:10px;" onclick="openSettingsModal()">VOICE &amp; CONFIG</button>
+        </div>
+      </div>
+    </nav>
+
+    <main id="main-viewport">
+      <!-- 1. STORY MODE (スクロール不要・1画面完結マップ) -->
+      <section id="view-story" class="tab-view active">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">STORY // 真夏の夜の810作戦</h2>
+            <span class="section-code">TAP ANY UNLOCKED TILE ON THE MAP TO VIEW DETAILS &amp; PLAY</span>
+          </div>
+          <div class="mode-switch-pill">
+            <button class="mode-pill-btn active-story" onclick="switchTab('view-story')">STORY MODE</button>
+            <button class="mode-pill-btn" onclick="switchTab('view-ranking')">RANKING MODE</button>
+          </div>
+        </div>
+
+        <div class="story-full-map-wrap" id="story-full-map">
+          <div class="map-zone-banner" style="top:10px;">FINAL ZONE // 810年目の屋上特異点</div>
+          <div class="map-zone-banner" style="top:50%;">MIDDLE ZONE // 空手部道場＆巨大枕の迷宮</div>
+          <div class="map-zone-banner" style="bottom:10px;">START ZONE // 下北沢駅・部活帰り</div>
+          <svg id="story-path-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+          <!-- タイルはJSでパーセント配置（スクロール不要） -->
+          <div class="map-bottom-hint">タイルをタップして詳細・プレイへ</div>
+        </div>
+      </section>
+
+      <!-- 2. RANKING MODE (指定の6種目順) -->
+      <section id="view-ranking" class="tab-view">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title" style="color:var(--gold);">RANKING ARENA</h2>
+            <span class="section-code" style="color:var(--text-sub);">SELECT EVENT // VIEW LEADERBOARD OR PLAY</span>
+          </div>
+          <div class="mode-switch-pill">
+            <button class="mode-pill-btn" onclick="switchTab('view-story')">STORY MODE</button>
+            <button class="mode-pill-btn active-rank" onclick="switchTab('view-ranking')">RANKING MODE</button>
+          </div>
+        </div>
+        <div class="events-grid" id="ranking-events-grid"></div>
+      </section>
+
+      <!-- 3. OPERATOR -->
+      <section id="view-operator" class="tab-view">
+        <div class="section-head">
+          <h2 class="section-title">OPERATOR DOSSIER</h2>
+          <span class="section-code">24歳・学生 (自称) // STATUS</span>
+        </div>
+        <div class="op-grid">
+          <div class="tac-card">
+            <div class="card-label">IDENTITY &amp; INSIGNIA</div>
+            <div class="profile-banner">
+              <div class="emblem-large" id="stat-emblem-large"></div>
+              <div>
+                <div style="font-size:20px; font-weight:900;" id="stat-op-name">TADOKORO</div>
+                <div style="font-family:var(--font-mono); font-size:11px; color:var(--accent); margin-top:2px;">RANK: 王道を征く先輩</div>
+                <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-sub); margin-top:4px;">
+                  STORY PROGRESS: <span id="stat-story-prog">0 / 8</span>
+                </div>
+              </div>
+            </div>
+            <div class="spec-lbl" style="margin-bottom:8px;">SELECT INSIGNIA</div>
+            <div class="emblem-picker" id="emblem-picker"></div>
+          </div>
+
+          <div class="tac-card">
+            <div class="card-label">COMBAT TELEMETRY</div>
+            <div class="metrics-4">
+              <div class="metric-box"><div class="spec-lbl">CLEARED OPS</div><div class="metric-val" id="m-clears">0</div></div>
+              <div class="metric-box"><div class="spec-lbl">TOTAL HITS</div><div class="metric-val" id="m-purged">0</div></div>
+              <div class="metric-box"><div class="spec-lbl">MAX COMBO</div><div class="metric-val" style="color:var(--accent);" id="m-combo">0</div></div>
+              <div class="metric-box"><div class="spec-lbl">RANKED ENTRIES</div><div class="metric-val" style="color:var(--gold);" id="m-ranked">0</div></div>
+            </div>
+            <div class="card-label" style="margin-top:16px; margin-bottom:10px;">KEY INPUT DISTRIBUTION (S D F J K L)</div>
+            <div class="key-stats-bars" id="key-stats-bars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. DIRECTIVES -->
+      <section id="view-directives" class="tab-view">
+        <div class="section-head">
+          <h2 class="section-title">SYSTEM DIRECTIVES</h2>
+          <span class="section-code">MISSION REWARDS &amp; ACHIEVEMENTS</span>
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:14px;">
+          <button class="tac-btn tac-btn-primary" style="padding:8px 16px; font-size:12px;" data-dtab="daily">DAILY PROTOCOL</button>
+          <button class="tac-btn" style="padding:8px 16px; font-size:12px;" data-dtab="career">CAREER RECORDS</button>
+        </div>
+        <div class="ach-list" id="ach-list"></div>
+      </section>
+
+      <!-- 5. SUPPLY -->
+      <section id="view-supply" class="tab-view">
+        <div class="section-head">
+          <h2 class="section-title">TACTICAL SUPPLY</h2>
+          <span class="section-code">下北沢物資調達ターミナル</span>
+        </div>
+        <div class="supply-grid" id="supply-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ファイルアップロード用隠しinput -->
+  <input type="file" id="meme-file-input" accept="image/*" style="display:none;">
+  <input type="file" id="voice-file-input" accept="audio/*" style="display:none;">
+
+  <!-- ====================
+       モーダル：ストーリーステージ詳細（マップのタイルをタップで出現）
+       ==================== -->
+  <div class="modal-backdrop" id="modal-story-detail">
+    <div class="modal-win clip-cut">
+      <div class="modal-head">
+        <span style="font-weight:800; letter-spacing:0.1em; color:var(--accent);" id="sd-code">EPISODE 01</span>
+        <button class="tac-btn" style="padding:4px 10px; font-size:12px;" onclick="closeModal('modal-story-detail')">ESC</button>
+      </div>
+      <div class="modal-body">
+        <h3 style="font-size:22px; font-weight:900; margin:0 0 8px;" id="sd-title">下北沢・部活帰り</h3>
+        <div style="background:#080b10; border-left:2px solid var(--accent); padding:10px 12px; font-size:12px; color:var(--text-sub); line-height:1.55; margin-bottom:14px;" id="sd-synopsis"></div>
+
+        <div class="brief-specs" style="margin-bottom:14px;">
+          <div class="spec-item"><div class="spec-lbl">TIME LIMIT</div><div class="spec-val" id="sd-time">20s</div></div>
+          <div class="spec-item"><div class="spec-lbl">CLEAR NORMA</div><div class="spec-val" id="sd-target">35 HITS</div></div>
+          <div class="spec-item"><div class="spec-lbl">BEST HITS</div><div class="spec-val" id="sd-best" style="color:var(--accent);">0 HITS</div></div>
+          <div class="spec-item"><div class="spec-lbl">CLEAR RANK</div><div class="spec-val" id="sd-rank" style="color:var(--gold);">--</div></div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <div class="spec-lbl" style="margin-bottom:6px;">SUPPORT MODULES (OPTIONAL)</div>
+          <div class="module-row" id="sd-modules"></div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:10px;">
+          <button class="tac-btn clip-cut-sm" style="padding:12px; font-size:12px;" id="btn-sd-read">ストーリーを見る</button>
+          <button class="tac-btn tac-btn-primary clip-cut-sm" style="padding:12px; font-size:15px;" id="btn-sd-play">プレイ (EN -15)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：ランキング競技アクション -->
+  <div class="modal-backdrop" id="modal-event-action">
+    <div class="modal-win clip-cut">
+      <div class="modal-head">
+        <span style="font-weight:800; letter-spacing:0.1em; color:var(--gold);" id="ev-act-tag">RANKED EVENT</span>
+        <button class="tac-btn" style="padding:4px 10px; font-size:12px;" onclick="closeModal('modal-event-action')">ESC</button>
+      </div>
+      <div class="modal-body">
+        <h3 style="font-size:22px; font-weight:900; margin:0 0 6px;" id="ev-act-title">オリジナルモード</h3>
+        <p style="font-size:13px; color:var(--text-sub); margin:0 0 16px; line-height:1.5;" id="ev-act-desc"></p>
+        <div class="brief-specs" style="margin-bottom:18px;">
+          <div class="spec-item"><div class="spec-lbl">RULE / TIME</div><div class="spec-val" id="ev-act-rule">20s</div></div>
+          <div class="spec-item"><div class="spec-lbl">CURRENT 1ST PLACE</div><div class="spec-val" style="color:var(--gold);" id="ev-act-top">--</div></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <button class="tac-btn clip-cut-sm" style="padding:13px; font-size:13px;" id="btn-ev-view-rank">ランキングを見る</button>
+          <button class="tac-btn tac-btn-primary clip-cut-sm" style="padding:13px; font-size:13px;" id="btn-ev-play">プレイ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：ランキング表 -->
+  <div class="modal-backdrop" id="modal-leaderboard">
+    <div class="modal-win clip-cut" style="max-width:560px;">
+      <div class="modal-head">
+        <span style="font-weight:800; letter-spacing:0.1em; color:var(--gold);" id="lb-title">LEADERBOARD</span>
+        <button class="tac-btn" style="padding:4px 10px; font-size:12px;" onclick="closeModal('modal-leaderboard')">ESC</button>
+      </div>
+      <div class="modal-body">
+        <div style="overflow-x:auto;">
+          <table class="rank-table">
+            <thead><tr><th>RANK</th><th>PLAYER NAME</th><th>HITS</th><th>MAX COMBO</th></tr></thead>
+            <tbody id="lb-tbody"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+          <button class="tac-btn" style="padding:9px 16px; font-size:12px;" onclick="closeModal('modal-leaderboard')">CLOSE</button>
+          <button class="tac-btn tac-btn-primary clip-cut-sm" style="padding:9px 20px; font-size:12px;" id="btn-lb-play-now">PLAY THIS EVENT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：ランキング名前登録 -->
+  <div class="modal-backdrop" id="modal-rank-submit">
+    <div class="modal-win clip-cut">
+      <div class="modal-head">
+        <span style="font-weight:800; letter-spacing:0.1em; color:var(--accent);" id="rank-res-header">FINISH // REGISTER RECORD</span>
+      </div>
+      <div class="modal-body">
+        <div style="text-align:center; padding:10px 0 16px; border-bottom:1px solid var(--border-dim);">
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-sub);" id="res-ev-name">オリジナルモード</div>
+          <div style="font-family:var(--font-mono); font-size:38px; font-weight:900; color:var(--accent); margin:4px 0;" id="res-score">0 HITS</div>
+          <div style="font-family:var(--font-mono); font-size:12px; color:var(--gold);" id="res-combo">MAX COMBO: 0</div>
+        </div>
+        <div style="margin:16px 0;">
+          <label style="display:block; font-family:var(--font-mono); font-size:11px; color:var(--text-sub); margin-bottom:6px;">
+            ランキングに表示する名前を入力してください
+          </label>
+          <input type="text" class="set-input" id="rank-name-input" maxlength="16" placeholder="名前を入力...">
+        </div>
+        <button class="tac-btn tac-btn-gold clip-cut" style="width:100%; padding:13px; font-size:14px;" id="btn-submit-ranking">
+          ランキングに登録して表示する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：ストーリー結果 -->
+  <div class="modal-backdrop" id="modal-story-result">
+    <div class="modal-win clip-cut">
+      <div class="modal-head"><span style="font-weight:800; letter-spacing:0.1em;">MISSION RESULT</span></div>
+      <div class="modal-body" style="text-align:center;">
+        <div style="font-size:28px; font-weight:900; margin-bottom:6px;" id="st-res-status">MISSION CLEARED</div>
+        <div style="font-family:var(--font-mono); font-size:13px; color:var(--text-sub); margin-bottom:14px;" id="st-res-detail"></div>
+        <div class="brief-specs" style="margin-bottom:18px; text-align:left;">
+          <div class="spec-item"><div class="spec-lbl">YOUR HITS</div><div class="spec-val" id="st-res-hits" style="color:var(--accent);">0</div></div>
+          <div class="spec-item"><div class="spec-lbl">MAX COMBO</div><div class="spec-val" id="st-res-combo" style="color:var(--gold);">0</div></div>
+        </div>
+        <button class="tac-btn tac-btn-primary clip-cut" style="width:100%; padding:12px;" onclick="closeModal('modal-story-result')">マップへ戻る (ENTER)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：設定（画像・先輩音声の簡単追加UI付き） -->
+  <div class="modal-backdrop" id="modal-settings">
+    <div class="modal-win clip-cut">
+      <div class="modal-head">
+        <span style="font-weight:800; letter-spacing:0.1em;">SYSTEM &amp; ASSET CONFIG</span>
+        <button class="tac-btn" style="padding:4px 10px; font-size:12px;" onclick="closeModal('modal-settings')">ESC</button>
+      </div>
+      <div class="modal-body">
+        <div class="set-row">
+          <span>CALLSIGN</span>
+          <input type="text" class="set-input" id="set-name" maxlength="12" style="width:150px;">
+        </div>
+        <div class="set-row">
+          <div>
+            <div>TILE MEME IMAGE</div>
+            <div style="font-size:11px; color:var(--text-sub);">野獣先輩の画像を選択して適用</div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <img id="set-meme-preview" style="width:34px; height:34px; object-fit:cover; border:1px solid var(--border-mid); background:#fff;">
+            <button class="tac-btn tac-btn-primary" style="padding:6px 10px; font-size:11px;" onclick="triggerMemeUpload()">SELECT IMAGE</button>
+          </div>
+        </div>
+
+        <!-- カスタム音声登録スロット -->
+        <div style="padding:10px 0; border-bottom:1px solid var(--border-dim);">
+          <div style="font-weight:800; font-size:12px; color:var(--accent); margin-bottom:8px;">CUSTOM VOICE SLOTS (先輩音声を追加可能)</div>
+          <div id="voice-slots-ui" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+
+        <div class="set-row">
+          <span>SE / VOICE VOLUME</span>
+          <input type="range" min="0" max="100" value="80" id="set-se" style="accent-color:var(--accent);">
+        </div>
+        <div class="set-row">
+          <span>AMBIENT SYNTH DRONE</span>
+          <button class="toggle-sw" id="set-bgm"></button>
+        </div>
+        <div class="set-row">
+          <span>SCANLINE &amp; PARTICLES</span>
+          <button class="toggle-sw on" id="set-fx"></button>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:16px;">
+          <button class="tac-btn tac-btn-primary" style="flex:1; padding:10px;" onclick="closeModal('modal-settings')">APPLY &amp; CLOSE</button>
+          <button class="tac-btn tac-btn-warn" style="padding:10px 14px; font-size:12px;" id="btn-wipe-save">WIPE SAVE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：メール -->
+  <div class="modal-backdrop" id="modal-mail">
+    <div class="modal-win clip-cut">
+      <div class="modal-head">
+        <span style="font-weight:800; letter-spacing:0.1em;">ENCRYPTED TRANSMISSIONS</span>
+        <button class="tac-btn" style="padding:4px 10px; font-size:12px;" onclick="closeModal('modal-mail')">ESC</button>
+      </div>
+      <div class="modal-body" id="mail-body"></div>
+    </div>
+  </div>
+
+  <!-- ストーリー会話劇オーバーレイ -->
+  <div id="story-dialogue-overlay">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span style="font-family:var(--font-mono); font-size:12px; color:var(--accent);" id="dlg-ep-tag">STORY</span>
+      <button class="tac-btn" style="padding:6px 14px; font-size:11px;" id="dlg-skip-btn">SKIP STORY (ESC)</button>
+    </div>
+    <div class="story-stage-visual">
+      <div class="holo-avatar-frame clip-cut" id="dlg-portrait"></div>
+      <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-sub); letter-spacing:0.16em;">SHIMOKITAZAWA COMM LINK // ACTIVE</div>
+    </div>
+    <div class="dialogue-box clip-cut" id="dlg-box">
+      <div>
+        <div class="dialogue-speaker" id="dlg-speaker">野獣先輩</div>
+        <div class="dialogue-text" id="dlg-text">...</div>
+      </div>
+      <div style="text-align:right; font-family:var(--font-mono); font-size:11px; color:var(--accent);" id="dlg-next-hint">CLICK / ENTER TO CONTINUE &gt;&gt;</div>
+    </div>
+  </div>
+
+  <!-- 開始演出シネマティック -->
+  <div id="launch-cinematic">
+    <div style="font-family:var(--font-mono); font-size:12px; color:var(--accent); letter-spacing:0.25em; margin-bottom:24px;" id="cinematic-sub">ENGAGING</div>
+    <div style="position:relative; display:flex; align-items:center; justify-content:center;">
+      <div class="cinematic-ring"></div>
+      <div class="cinematic-num" id="cinematic-num">3</div>
+    </div>
+    <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-sub); margin-top:26px; letter-spacing:0.15em;" id="cinematic-keys-hint">
+      READY: [D] [F] [J] [K]
+    </div>
+  </div>
+
+  <!-- ミニゲーム本編 (4列 & 6列 + ドパガキモード) -->
+  <div id="minigame-overlay">
+    <div class="mg-topbar">
+      <div class="mg-stats-strip">
+        <span style="color:var(--accent); font-weight:800;" id="mg-mode-tag">オリジナルモード</span>
+        <span>HITS: <b id="mg-hits-disp" style="color:#fff; font-size:15px;">0</b><span id="mg-norma-disp" style="color:var(--text-sub);"></span></span>
+        <span>COMBO: <b id="mg-combo-disp" style="color:var(--gold);">0</b></span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="tac-btn" style="padding:4px 10px; font-size:11px;" onclick="triggerMemeUpload()">IMG</button>
+        <button class="tac-btn tac-btn-warn" style="padding:4px 12px; font-size:11px;" id="mg-abort-btn">ABORT (ESC)</button>
+      </div>
+    </div>
+
+    <div class="piano-board-wrap" id="piano-board-wrap">
+      <div class="center-big-timer" id="mg-big-timer">TIME:20</div>
+      <div class="piano-grid cols-4" id="piano-grid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   ★ 先輩音声 後付け設定エリア (ここにmp3/wavパスを書くだけでもOK！)
+   =========================================================
+   例:
+   const CUSTOM_VOICE_URLS = {
+     start: './voices/iiyo_koiyo.mp3',   // ゲームスタート時
+     hit:   './voices/aah.mp3',          // ピアノ(タイル)を打った時
+     miss:  './voices/fa.mp3',           // 間違った時
+     clear: './voices/yarimasune.mp3'    // クリア・終了時
+   };
+   ※ブラウザ内の設定画面「SELECT AUDIO」から直接ファイルを読み込むこともできます！
+*/
+const CUSTOM_VOICE_URLS = {
+  start: '',
+  hit: '',
+  miss: '',
+  clear: ''
+};
+
+/* =========================================================
+   0. デフォルト画像 (アップロードで差し替え可能)
+   ========================================================= */
+const DEFAULT_MEME_SVG = `data:image/svg+xml;utf8,` + encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" fill="#ffffff"/>
+  <path d="M25,200 C30,152 60,136 100,136 C140,136 170,152 175,200 Z" fill="#2e2d3b"/>
+  <path d="M78,136 L122,136 L118,162 C106,170 94,170 82,162 Z" fill="#d99f84"/>
+  <ellipse cx="100" cy="88" rx="46" ry="56" fill="#e5af93"/>
+  <path d="M52,78 C50,36 74,18 102,18 C132,18 150,36 148,78 C142,56 128,44 100,44 C72,44 58,56 52,78 Z" fill="#242020"/>
+  <ellipse cx="53" cy="92" rx="6" ry="13" fill="#d99f84"/>
+  <ellipse cx="147" cy="92" rx="6" ry="13" fill="#d99f84"/>
+  <path d="M68,74 Q82,69 92,74" stroke="#242020" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <path d="M108,74 Q118,69 132,74" stroke="#242020" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="81" cy="84" rx="5.5" ry="3.5" fill="#1e1918"/>
+  <ellipse cx="119" cy="84" rx="5.5" ry="3.5" fill="#1e1918"/>
+  <path d="M97,88 L95,106 L104,107" stroke="#b87e63" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M84,121 Q100,126 116,121" stroke="#8f5342" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+</svg>`);
+
+/* =========================================================
+   1. Web Audio API + カスタムボイスポリフォニック再生エンジン
+   ========================================================= */
+class TacticalAudio {
+  constructor() {
+    this.ctx = null;
+    this.seVol = 0.8;
+    this.bgmOn = false;
+    this.bgmTimer = null;
+    this.step = 0;
+    this.voiceBuffers = { start: null, hit: null, miss: null, clear: null };
+  }
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  }
+  async loadVoiceDataUrl(slot, dataUrlOrPath) {
+    if (!dataUrlOrPath) { this.voiceBuffers[slot] = null; return; }
+    try {
+      this.init();
+      const res = await fetch(dataUrlOrPath);
+      const arr = await res.arrayBuffer();
+      this.voiceBuffers[slot] = await this.ctx.decodeAudioData(arr);
+    } catch (err) {
+      console.warn('Voice decode failed for', slot, err);
+    }
+  }
+  playCustomVoice(slot, pitchMult = 1.0) {
+    const buf = this.voiceBuffers[slot];
+    if (!buf || this.seVol <= 0) return false;
+    this.init();
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = pitchMult;
+    const g = this.ctx.createGain();
+    g.gain.value = Math.min(1.5, this.seVol * 1.1);
+    src.connect(g);
+    g.connect(this.ctx.destination);
+    src.start(0);
+    return true;
+  }
+  tone(freq, type, dur, delay = 0, gainVal = 0.14, slideTo = null) {
+    if (this.seVol <= 0) return;
+    this.init();
+    const t = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(gainVal * this.seVol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g); g.connect(this.ctx.destination);
+    osc.start(t); osc.stop(t + dur);
+  }
+  playClick() { this.tone(1400, 'square', 0.025, 0, 0.05, 600); }
+  playSelect() { this.tone(880, 'triangle', 0.045, 0, 0.09, 1320); }
+  playTick() { this.tone(920, 'square', 0.05, 0, 0.11); }
+
+  playGameStart() {
+    if (!this.playCustomVoice('start')) {
+      this.tone(523.25, 'sawtooth', 0.12, 0, 0.1);
+      this.tone(1046.5, 'triangle', 0.25, 0.04, 0.16);
+    }
+  }
+  playTileHit(combo, isDopa = false) {
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.5, 1174.66, 1318.5];
+    const freq = scale[combo % scale.length];
+    if (this.voiceBuffers.hit) {
+      // カスタム音声がある場合は先輩ボイスを再生（ドパガキ時は少し音程揺らし）
+      const pitch = isDopa ? (0.95 + (combo % 5) * 0.04) : 1.0;
+      this.playCustomVoice('hit', pitch);
+      if (isDopa) this.tone(freq * 1.5, 'sine', 0.08, 0, 0.09);
+    } else {
+      this.tone(freq, 'triangle', 0.11, 0, 0.17);
+      if (isDopa) {
+        this.tone(freq * 2, 'sawtooth', 0.08, 0, 0.08);
+        this.tone(1600 + (combo % 8) * 150, 'sine', 0.06, 0.02, 0.07);
+      }
+    }
+  }
+  playMiss() {
+    if (!this.playCustomVoice('miss')) {
+      this.tone(130, 'sawtooth', 0.18, 0, 0.22, 85);
+    }
+  }
+  playClear() {
+    if (!this.playCustomVoice('clear')) {
+      [440, 554.37, 659.25, 880].forEach((f, i) => this.tone(f, 'sawtooth', 0.2, i * 0.07, 0.08));
+    }
+  }
+  playReward() { this.tone(587.33, 'triangle', 0.12, 0, 0.12); this.tone(880, 'triangle', 0.18, 0.08, 0.14); }
+  playDeny() { this.tone(150, 'sawtooth', 0.14, 0, 0.12, 95); }
+  toggleBGM(on) {
+    this.bgmOn = on;
+    if (this.bgmTimer) { clearInterval(this.bgmTimer); this.bgmTimer = null; }
+    if (on) {
+      this.init();
+      const bass = [55, 55, 65.41, 55, 73.42, 55, 49, 61.74];
+      this.bgmTimer = setInterval(() => {
+        if (!this.bgmOn) return;
+        this.tone(bass[this.step % bass.length], 'sawtooth', 0.32, 0, 0.05);
+        this.step++;
+      }, 360);
+    }
+  }
+}
+const audio = new TacticalAudio();
+
+/* =========================================================
+   2. Canvas パーティクルエンジン
+   ========================================================= */
+const canvas = document.getElementById('fx-canvas');
+const ctx = canvas.getContext('2d');
+let sparks = [];
+let fxEnabled = true;
+
+function resizeFx() {
+  const s = document.getElementById('client-shell');
+  canvas.width = s.clientWidth; canvas.height = s.clientHeight;
+}
+window.addEventListener('resize', resizeFx); resizeFx();
+
+function emitSparks(x, y, color = '#00e5ff', count = 16, speedMult = 1) {
+  if (!fxEnabled) return;
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = (1.5 + Math.random() * 5) * speedMult;
+    sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, len: 2 + Math.random() * 5, color, life: 22 + Math.random() * 18 });
+  }
+}
+function renderFx() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (fxEnabled && Math.random() < 0.05 && sparks.length < 40) {
+    sparks.push({ x: Math.random() * canvas.width, y: canvas.height + 4, vx: 0, vy: -(0.6 + Math.random() * 0.9), len: 1.5, color: 'rgba(0,229,255,0.28)', life: 140 });
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i];
+    p.x += p.vx; p.y += p.vy; p.vx *= 0.95; p.vy *= 0.95; p.life--;
+    ctx.globalAlpha = Math.min(1, p.life / 16); ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, p.len, p.len);
+    if (p.life <= 0) sparks.splice(i, 1);
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(renderFx);
+}
+renderFx();
+
+/* =========================================================
+   3. SVGエンブレム
+   ========================================================= */
+const EMBLEMS = [
+  `<svg class="svg-icon" style="width:24px;height:24px;" viewBox="0 0 24 24"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/><circle cx="12" cy="12" r="3"/></svg>`,
+  `<svg class="svg-icon" style="width:24px;height:24px;" viewBox="0 0 24 24"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/><line x1="12" y1="8" x2="12" y2="16"/></svg>`,
+  `<svg class="svg-icon" style="width:24px;height:24px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/></svg>`,
+  `<svg class="svg-icon" style="width:24px;height:24px;" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10"/></svg>`,
+  `<svg class="svg-icon" style="width:24px;height:24px;" viewBox="0 0 24 24"><path d="M4 17l6-6-6-6M12 19h8"/></svg>`,
+  `<svg class="svg-icon" style="width:24px;height:24px;" viewBox="0 0 24 24"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>`
+];
+
+/* =========================================================
+   4. 野獣先輩 徹底再現ストーリーデータ（1画面パーセント座標配置）
+   ========================================================= */
+const STORY_STAGES = [
+  {
+    id: 'EP-01', px: 20, py: 84, name: '下北沢・部活帰り', time: 20, target: 35, boss: false,
+    synopsis: '24歳・学生の野獣先輩は、水泳部の部活帰りに後輩の遠野と合流。「まずうちさぁ、屋上あんだけど、焼いてかない？」と下北沢の屋敷（こ↑こ↓）へ招き入れる。',
+    dialogue: [
+      { speaker: '野獣先輩 (24歳・学生)', portrait: 0, text: 'ぬわあああん疲れたもおおおん……今日ちょっと暑すぎんよ〜。なあ遠野、喉乾かない？' },
+      { speaker: '遠野 (後輩)', portrait: 1, text: 'そうですね、部活の帰りですし……って先輩、ここはどこです？' },
+      { speaker: '野獣先輩', portrait: 0, text: 'こ↑こ↓（下北沢の屋敷）。まずうちさぁ、屋上あんだけど……焼いてかない？ ついでに4鍵トレーニングもやって、どうぞ。' },
+      { speaker: '遠野', portrait: 1, text: 'ああ〜いいっすね〜！（20秒で35ヒットを叩き込め！）' }
+    ]
+  },
+  {
+    id: 'EP-02', px: 50, py: 76, name: '王道のアイスティー', time: 20, target: 48, boss: false,
+    synopsis: '屋上で日焼けを楽しむ二人。先輩が用意した飲み物はなんとアイスティー一択のみ。「おまたせ！アイスティーしかなかったけどいいかな？」',
+    dialogue: [
+      { speaker: '遠野', portrait: 1, text: '日差しが気持ちいいですね先輩。ところで喉乾きましたね……。' },
+      { speaker: '野獣先輩', portrait: 0, text: 'おまたせ！ アイスティーしかなかったけどいいかな？（※大量の砂糖・サーッ！）' },
+      { speaker: '遠野', portrait: 1, text: 'えっ、なんかものすごい勢いで白い角砂糖（謎のエナジー）が溶けてません！？ 頭がシャキッとしてきた！' },
+      { speaker: '野獣先輩', portrait: 0, text: 'カフェインの力ってはっきりわかんだね。ほら、20秒で48ヒット行くぞ！' }
+    ]
+  },
+  {
+    id: 'EP-03', px: 80, py: 66, name: '巨大枕と四章の部屋', time: 25, target: 65, boss: true,
+    synopsis: '「入って、どうぞ」と通された部屋には、どう見ても不自然なほど巨大な白い枕が鎮座していた。これもうわかんねぇな！',
+    dialogue: [
+      { speaker: '野獣先輩', portrait: 0, text: '入って、どうぞ。暑いから早く部屋で涼もうぜ。' },
+      { speaker: '遠野', portrait: 1, text: 'お邪魔します……って先輩、あのベッドの上の枕、あまりにもデカすぎません？' },
+      { speaker: '野獣先輩', portrait: 0, text: 'そうだよ（便乗）。こだわり抜いた特注サイズなんだよなぁ……これもうわかんねぇな！' },
+      { speaker: 'SYSTEM // 下北沢', portrait: 3, text: '【BOSS STAGE】巨大な枕から謎のミーム波動が発生！ 25秒以内に65ヒットで沈静化せよ！' }
+    ]
+  },
+  {
+    id: 'EP-04', px: 68, py: 50, name: '空手部・MURとKMR', time: 25, target: 78, boss: false,
+    synopsis: '別世界線・空手部の道場へ迷い込んだ先輩。そこには「あっ、おい待てぃ（江戸っ子）」と突っ込むMURとKMRが待ち構えていた！',
+    dialogue: [
+      { speaker: 'MUR', portrait: 2, text: 'あっ、おい待てぃ！ 勝手に道場に入って何やってるんだオォン！？' },
+      { speaker: 'KMR', portrait: 4, text: '先輩、ちょっと待ってくださいよ！ さっきシャワー浴びたばかりなのに「あーさっぱりした」って顔してますよあの人！' },
+      { speaker: '野獣先輩（空手部）', portrait: 0, text: '暴れんなよ、暴れんなよ……よし、空手部の裏技（4鍵高速連打）を見せてやるぜ。25秒で78ヒットだ！' }
+    ]
+  },
+  {
+    id: 'EP-05', px: 34, py: 44, name: '黒塗りの高級車', time: 25, target: 90, boss: false,
+    synopsis: '第一章の世界線から謎の男・谷岡＆TNOKが乱入！ 疲れからか、不幸にも黒塗りの高級車に追突しないよう反射神経を極限まで高めろ！',
+    dialogue: [
+      { speaker: 'TNOK', portrait: 5, text: 'おい、お前ら！ 道を塞ぐな。疲れからか、不幸にも黒塗りの高級車に追突してしまうぞ。' },
+      { speaker: '野獣先輩', portrait: 0, text: 'ファッ！？ いくら何でも唐突すぎるだろ！ 一章のキャラが四章の道に出てくるとかあーもうめちゃくちゃだよ！' },
+      { speaker: 'TNOK', portrait: 5, text: '見とけよ見とけよ〜。25秒で90ヒット出せたら見逃してやる（王道を征く寛容さ）。' }
+    ]
+  },
+  {
+    id: 'EP-06', px: 18, py: 28, name: 'サイクロップス先輩', time: 30, target: 110, boss: true,
+    synopsis: '赤いサングラスをかけた「サイクロップス先輩」が立ち塞がる。「頭に来ますよ〜！」の咆哮と共に超高速タイルが降り注ぐ！',
+    dialogue: [
+      { speaker: 'サイクロップス先輩', portrait: 3, text: '頭に来ますよ〜！ オレのサングラスのカッコよさがわからんのかオラァ！' },
+      { speaker: '野獣先輩', portrait: 0, text: 'いや同一人物じゃねぇか（メタ発言）！ でも確かに強い……30秒で110ヒットの壁、越えてやるぜ！' }
+    ]
+  },
+  {
+    id: 'EP-07', px: 52, py: 20, name: 'KBTITとレシートの謎', time: 30, target: 130, boss: false,
+    synopsis: 'なぜアイスティーのグラスにレシートが張り付いていたのか？ なぜ家の中で着替えないのか？ すべての謎が収束し、伝説の数字「114514」が共鳴する！',
+    dialogue: [
+      { speaker: '遠野', portrait: 1, text: '先輩、ずっと気になってたんですけど、あの時の飲み物になんでレシートが付いてたんですか？' },
+      { speaker: '野獣先輩', portrait: 0, text: '（迫真の無言）……細かいことは気にしたら負けなんだよなぁ。それより114514ポイント目指して連打しようや！' }
+    ]
+  },
+  {
+    id: 'EP-08', px: 82, py: 12, name: '810年目のYAJU&U', time: 35, target: 165, boss: true,
+    synopsis: '2001年の発売から四半世紀、海を越え令和の世まで響き渡るミームの頂点『YAJU&U』。真夏の夜の伝説に終止符（または新たな幕開け）を打て！',
+    dialogue: [
+      { speaker: '野獣先輩（覚醒）', portrait: 0, text: 'お前のことが好きだったんだよ（大胆な告白）！ ここまで付き合ってくれて本当にありがとナス！' },
+      { speaker: 'SYSTEM // 810', portrait: 5, text: '【FINAL STAGE】世界中のミームエネルギーが下北沢の屋上に集結！ 35秒で165ヒットを決めて「良い世、来いよ」を達成せよ！' },
+      { speaker: '野獣先輩', portrait: 0, text: '良い世、来いよ！ 胸にかけて！ 胸に！（未来への希望） いくぞおおおおお！！' }
+    ]
+  }
+];
+
+/* =========================================================
+   5. ランキングモード 6種目（指定通りの正確な並び順）
+   ========================================================= */
+const RANKING_EVENTS = [
+  {
+    id: 'original', tag: '1ST // ORIGINAL (1ミス即死)', title: 'オリジナルモード',
+    desc: '本家「TIME:20」完全再現。縦連続が多めに出現し、1回でも白マスを押すと即アウト（終了）となる真剣勝負！',
+    time: 20, cols: 4, suddenDeath: true, lowStreak: false, dopagaki: false,
+    defaults: [
+      { name: 'YJSNPI_810', score: 98, combo: 98 },
+      { name: 'SHIMOKITA_KING', score: 82, combo: 82 },
+      { name: 'TONO_4', score: 65, combo: 65 }
+    ]
+  },
+  {
+    id: 'sec20', tag: '2ND // 縦連制限 (最大3連続)', title: '20秒モード',
+    desc: 'オリジナルより縦連続がかなり出にくい調整版（基本ばらけ、最大3連続まで）。ミスしても続行可能！',
+    time: 20, cols: 4, suddenDeath: false, lowStreak: true, dopagaki: false,
+    defaults: [
+      { name: 'ALTERNATE_PRO', score: 118, combo: 118 },
+      { name: 'ICETEA_MAN', score: 94, combo: 72 },
+      { name: 'KMR_DEV', score: 78, combo: 44 }
+    ]
+  },
+  {
+    id: 'sec5', tag: '3RD // ULTRA SPRINT', title: '5秒モード',
+    desc: 'わずか5秒間の瞬間爆発力テスト！1秒あたりの極限連打数を競え（ミスっても続行可能）。',
+    time: 5, cols: 4, suddenDeath: false, lowStreak: false, dopagaki: false,
+    defaults: [
+      { name: 'SONIC_FINGER', score: 34, combo: 34 },
+      { name: 'FLASH_810', score: 29, combo: 25 },
+      { name: 'MUR_EDOKKO', score: 22, combo: 18 }
+    ]
+  },
+  {
+    id: 'sec60', tag: '4TH // LONG ENDURANCE', title: '60秒モード',
+    desc: '60秒間のロングタイムアタック！指のスタミナと集中力の限界に挑戦せよ（ミスっても続行可能）。',
+    time: 60, cols: 4, suddenDeath: false, lowStreak: false, dopagaki: false,
+    defaults: [
+      { name: 'MARATHON_SENPAI', score: 312, combo: 220 },
+      { name: 'YAJU_AND_U', score: 274, combo: 185 },
+      { name: 'TNOK_CAR', score: 210, combo: 96 }
+    ]
+  },
+  {
+    id: 'keys6', tag: '5TH // 6-LANE (S D F J K L)', title: '6本モード (SDFJKL)',
+    desc: 'レーンが6列に拡張！キーボードの [S] [D] [F] [J] [K] [L]（または6列タップ）で30秒間捌き切れ！',
+    time: 30, cols: 6, suddenDeath: false, lowStreak: false, dopagaki: false,
+    defaults: [
+      { name: '6KEY_MASTER', score: 142, combo: 95 },
+      { name: 'PIANO_BEAST', score: 116, combo: 68 },
+      { name: 'SDFJKL_MAN', score: 89, combo: 42 }
+    ]
+  },
+  {
+    id: 'dopagaki', tag: '6TH // OVERDOSE FX', title: 'ドパガキモード',
+    desc: 'ドーパミン過剰分泌モード！1打ごとに画面振動・虹色爆発・語録カットイン・派手な音と光が暴れまくる30秒！',
+    time: 30, cols: 4, suddenDeath: false, lowStreak: false, dopagaki: true,
+    defaults: [
+      { name: 'DOPAMINE_MAX', score: 175, combo: 150 },
+      { name: 'FLASH_BANG_810', score: 148, combo: 112 },
+      { name: 'GAKI_PRIME', score: 121, combo: 80 }
+    ]
+  }
+];
+
+const DEFAULT_STATE = {
+  name: 'TADOKORO',
+  emblemIdx: 0,
+  lv: 1,
+  exp: 35,
+  energy: 120,
+  credits: 2400,
+  cores: 60,
+  unlockedStoryIdx: 0,
+  storyRecords: {},
+  modules: { multiplier: 3, shield: 2 },
+  stats: { clears: 0, purged: 0, maxCombo: 0, rankedCount: 0, keyHits: [0, 0, 0, 0, 0, 0] },
+  leaderboards: {},
+  claimedAch: [],
+  claimedMails: [],
+  memeImg: '',
+  customVoices: { start: '', hit: '', miss: '', clear: '' },
+  settings: { se: 80, bgm: false, fx: true }
+};
+
+let state = JSON.parse(localStorage.getItem('meme_overdrive_v5')) || structuredClone(DEFAULT_STATE);
+if (!state.stats.keyHits || state.stats.keyHits.length < 6) state.stats.keyHits = [0, 0, 0, 0, 0, 0];
+if (!state.customVoices) state.customVoices = { start: '', hit: '', miss: '', clear: '' };
+RANKING_EVENTS.forEach(ev => {
+  if (!state.leaderboards[ev.id]) state.leaderboards[ev.id] = structuredClone(ev.defaults);
+});
+function save() {
+  try { localStorage.setItem('meme_overdrive_v5', JSON.stringify(state)); }
+  catch (e) { console.warn('Save failed:', e); }
+}
+
+const ACHIEVEMENTS = [
+  { id: 'a1', tab: 'daily', title: '下北沢の洗礼', desc: 'ストーリーを1回クリアする', target: 1, cur: () => state.stats.clears, rType: 'credits', rVal: 500 },
+  { id: 'a2', tab: 'daily', title: '王道を征く記録', desc: 'ランキングモードで記録を1回登録する', target: 1, cur: () => state.stats.rankedCount, rType: 'cores', rVal: 25 },
+  { id: 'a3', tab: 'daily', title: '114ヒット達成', desc: 'タイルを累計114回叩く', target: 114, cur: () => state.stats.purged, rType: 'credits', rVal: 810 },
+  { id: 'c1', tab: 'career', title: '空手部道場到達', desc: 'ストーリーEP-04に到達する', target: 4, cur: () => state.unlockedStoryIdx + 1, rType: 'cores', rVal: 60 },
+  { id: 'c2', tab: 'career', title: '良い世、来いよ！', desc: '全8ストーリーを解放する', target: 8, cur: () => state.unlockedStoryIdx + 1, rType: 'cores', rVal: 150 }
+];
+
+const SUPPLY_ITEMS = [
+  { id: 's1', name: '王道のアイスティー (EN全快)', desc: 'スタミナを120/120まで即座に回復', costType: 'credits', cost: 400, fn: () => { state.energy = 120; } },
+  { id: 's2', name: '延長モジュール (+3s)', desc: 'ストーリー出撃時、制限時間を+3秒延長', costType: 'credits', cost: 650, fn: () => { state.modules.multiplier += 1; } },
+  { id: 's3', name: '枕ガード x2', desc: 'ストーリー出撃時の誤タップ硬直を軽減', costType: 'credits', cost: 800, fn: () => { state.modules.shield += 2; } },
+  { id: 's5', name: '下北沢キャッシュ (+1,500)', desc: 'プリズムコアでクレジットを購入', costType: 'cores', cost: 15, fn: () => { state.credits += 1500; } }
+];
+
+const MAILS = [
+  { id: 'm1', title: 'おまたせ！初期物資だゾ', desc: '設定（歯車マーク）から野獣先輩の画像や音声（スタート・打鍵・ミス・クリア）を自由に差し込めます。', credits: 1145, cores: 24 },
+  { id: 'm2', title: '6大ランキング競技開催中', desc: 'オリジナル（1ミス即死）、20秒、5秒、60秒、6本(SDFJKL)、ドパガキモードの6競技が遊べます！', credits: 810, cores: 14 }
+];
+
+let selectedStoryIdx = state.unlockedStoryIdx;
+let activeModules = new Set();
+let selectedEventId = 'original';
+let activePlayContext = null;
+let pendingRankResult = null;
+let activeDirTab = 'daily';
+let pendingVoiceSlot = null;
+
+function getMemeImageSrc() { return state.memeImg || DEFAULT_MEME_SVG; }
+
+/* =========================================================
+   6. 画像＆音声ファイル差し替えハンドラ
+   ========================================================= */
+function triggerMemeUpload() { audio.playClick(); document.getElementById('meme-file-input').click(); }
+document.getElementById('meme-file-input').addEventListener('change', (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      const scale = Math.min(1, 280 / Math.max(img.width, img.height));
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      const cx = c.getContext('2d');
+      cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, c.width, c.height);
+      cx.drawImage(img, 0, 0, c.width, c.height);
+      state.memeImg = c.toDataURL('image/jpeg', 0.85);
+      save();
+      document.getElementById('set-meme-preview').src = getMemeImageSrc();
+      if (mgActive) renderGridBoard();
+      toast('MEME IMAGE UPDATED!'); audio.playReward();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file); e.target.value = '';
+});
+
+function triggerVoiceUpload(slot) {
+  audio.playClick();
+  pendingVoiceSlot = slot;
+  document.getElementById('voice-file-input').click();
+}
+document.getElementById('voice-file-input').addEventListener('change', (e) => {
+  const file = e.target.files[0]; if (!file || !pendingVoiceSlot) return;
+  const slot = pendingVoiceSlot;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    const dataUrl = ev.target.result;
+    await audio.loadVoiceDataUrl(slot, dataUrl);
+    if (dataUrl.length < 1500000) { // LocalStorage安全サイズ
+      state.customVoices[slot] = dataUrl;
+      save();
+    } else {
+      toast('音声が大きいため今回のみメモリに適用しました');
+    }
+    renderVoiceSlotsUI();
+    audio.playCustomVoice(slot);
+    toast(`VOICE [${slot.toUpperCase()}] LOADED!`);
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+});
+
+function clearVoiceSlot(slot) {
+  audio.playClick();
+  state.customVoices[slot] = '';
+  audio.voiceBuffers[slot] = null;
+  save();
+  renderVoiceSlotsUI();
+}
+
+function renderVoiceSlotsUI() {
+  const defs = [
+    { key: 'start', label: 'START (開始時)' },
+    { key: 'hit',   label: 'HIT (ピアノ打鍵時)' },
+    { key: 'miss',  label: 'MISS (間違い時)' },
+    { key: 'clear', label: 'CLEAR (終了/クリア時)' }
+  ];
+  document.getElementById('voice-slots-ui').innerHTML = defs.map(d => {
+    const loaded = !!audio.voiceBuffers[d.key];
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; background:#0b0e15; padding:6px 10px; border:1px solid var(--border-dim);">
+        <span style="font-size:12px;">${d.label} <b style="color:${loaded?'var(--green)':'var(--text-muted)'}; font-size:10px;">[${loaded?'CUSTOM':'DEFAULT'}]</b></span>
+        <div style="display:flex; gap:4px;">
+          ${loaded ? `<button class="tac-btn" style="padding:4px 8px; font-size:10px;" onclick="audio.playCustomVoice('${d.key}')">TEST</button>` : ''}
+          ${loaded ? `<button class="tac-btn tac-btn-warn" style="padding:4px 8px; font-size:10px;" onclick="clearVoiceSlot('${d.key}')">CLR</button>` : ''}
+          <button class="tac-btn tac-btn-primary" style="padding:4px 9px; font-size:10px;" onclick="triggerVoiceUpload('${d.key}')">AUDIO</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* =========================================================
+   7. UI レンダリング
+   ========================================================= */
+function toast(msg) {
+  const area = document.getElementById('toast-area');
+  const el = document.createElement('div');
+  el.className = 'toast-msg'; el.textContent = msg;
+  area.appendChild(el); setTimeout(() => el.remove(), 2700);
+}
+
+function renderHUD() {
+  document.getElementById('hud-emblem').innerHTML = EMBLEMS[state.emblemIdx];
+  document.getElementById('hud-name').textContent = state.name;
+  document.getElementById('hud-lv').textContent = state.lv;
+  document.getElementById('hud-exp-bar').style.width = `${state.exp}%`;
+  document.getElementById('hud-en').textContent = state.energy;
+  document.getElementById('hud-credits').textContent = state.credits.toLocaleString();
+  document.getElementById('hud-cores').textContent = state.cores.toLocaleString();
+
+  const unread = MAILS.filter(m => !state.claimedMails.includes(m.id)).length;
+  const mb = document.getElementById('mail-badge');
+  mb.textContent = unread; mb.style.display = unread > 0 ? 'flex' : 'none';
+
+  const claimable = ACHIEVEMENTS.filter(a => !state.claimedAch.includes(a.id) && a.cur() >= a.target).length;
+  const ab = document.getElementById('ach-badge');
+  ab.textContent = claimable; ab.style.display = claimable > 0 ? 'flex' : 'none';
+}
+
+/* --- スクロール不要・1画面ストーリーマップ --- */
+function renderStoryMap() {
+  const wrap = document.getElementById('story-full-map');
+  const svg = document.getElementById('story-path-svg');
+  wrap.querySelectorAll('.map-tile-node').forEach(n => n.remove());
+
+  let svgHtml = '';
+  for (let i = 0; i < STORY_STAGES.length - 1; i++) {
+    const a = STORY_STAGES[i], b = STORY_STAGES[i + 1];
+    const midY = (a.py + b.py) / 2;
+    const d = `M ${a.px} ${a.py} C ${a.px} ${midY}, ${b.px} ${midY}, ${b.px} ${b.py}`;
+    const isLit = i < state.unlockedStoryIdx;
+    svgHtml += `<path d="${d}" fill="none" stroke="${isLit ? '#00e5ff' : 'rgba(255,255,255,0.14)'}" stroke-width="${isLit ? '0.8' : '0.45'}" ${isLit ? '' : 'stroke-dasharray="1.5 1.5"'} />`;
+  }
+  svg.innerHTML = svgHtml;
+
+  STORY_STAGES.forEach((st, idx) => {
+    const unlocked = idx <= state.unlockedStoryIdx;
+    const isCurrent = idx === state.unlockedStoryIdx;
+    const rec = state.storyRecords[st.id];
+    const stars = rec ? rec.stars : 0;
+
+    const tile = document.createElement('div');
+    tile.className = `map-tile-node clip-cut-sm ${unlocked ? (isCurrent ? 'current' : 'cleared') : 'locked'} ${st.boss ? 'boss' : ''}`;
+    tile.style.left = `${st.px}%`;
+    tile.style.top = `${st.py}%`;
+    tile.innerHTML = `
+      ${isCurrent ? `<div class="you-marker">NOW HERE</div>` : ''}
+      <div class="tile-id"><span>${st.id}</span><span style="color:${st.boss ? 'var(--warn)' : 'var(--accent)'};">${!unlocked ? 'LOCK' : st.boss ? 'BOSS' : 'STAGE'}</span></div>
+      <div class="tile-name">${st.name}</div>
+      <div class="tile-stars">
+        <div class="tile-pip ${stars >= 1 ? 'on' : ''}"></div>
+        <div class="tile-pip ${stars >= 2 ? 'on' : ''}"></div>
+        <div class="tile-pip ${stars >= 3 ? 'on' : ''}"></div>
+      </div>
+    `;
+    tile.onclick = () => {
+      if (!unlocked) { audio.playDeny(); return toast(`${STORY_STAGES[idx - 1].id} をクリアして解放しよう！`); }
+      audio.playSelect();
+      openStoryDetailModal(idx);
+    };
+    wrap.appendChild(tile);
+  });
+}
+
+function openStoryDetailModal(idx) {
+  selectedStoryIdx = idx;
+  const st = STORY_STAGES[idx];
+  const rec = state.storyRecords[st.id];
+  document.getElementById('sd-code').textContent = `EPISODE 0${idx + 1} // ${st.id}${st.boss ? ' [BOSS]' : ''}`;
+  document.getElementById('sd-title').textContent = st.name;
+  document.getElementById('sd-synopsis').textContent = st.synopsis;
+  document.getElementById('sd-time').textContent = `${st.time}s`;
+  document.getElementById('sd-target').textContent = `${st.target} HITS`;
+  document.getElementById('sd-best').textContent = rec ? `${rec.hits} HITS` : '0 HITS';
+  document.getElementById('sd-rank').textContent = rec ? (rec.stars === 3 ? 'S' : rec.stars === 2 ? 'A' : 'B') : '--';
+  renderDetailModules();
+  openModal('modal-story-detail');
+}
+
+function renderDetailModules() {
+  const mods = [{ key: 'multiplier', label: 'TIME +3s' }, { key: 'shield', label: '枕ガード (硬直減)' }];
+  document.getElementById('sd-modules').innerHTML = mods.map(m => `
+    <div class="module-btn ${activeModules.has(m.key) ? 'active' : ''}" onclick="toggleMod('${m.key}')">
+      <div style="font-size:11px; font-weight:800;">${m.label}</div>
+      <div style="font-family:var(--font-mono); font-size:10px; margin-top:2px; color:var(--accent);">QTY: ${state.modules[m.key]}</div>
+    </div>
+  `).join('');
+}
+
+function toggleMod(key) {
+  if (state.modules[key] <= 0) { audio.playDeny(); return toast('モジュールを所持していません'); }
+  audio.playClick();
+  if (activeModules.has(key)) activeModules.delete(key); else activeModules.add(key);
+  renderDetailModules();
+}
+
+/* --- ランキングイベント一覧 --- */
+function renderRankingEvents() {
+  document.getElementById('ranking-events-grid').innerHTML = RANKING_EVENTS.map(ev => {
+    const top = (state.leaderboards[ev.id] || [])[0];
+    return `
+      <div class="event-card clip-cut ${ev.dopagaki ? 'dopagaki' : ''}" onclick="openEventActionModal('${ev.id}')">
+        <div>
+          <span class="event-tag" style="${ev.dopagaki?'color:var(--neon-pink); border-color:var(--neon-pink); background:rgba(255,42,133,0.12);':''}">${ev.tag}</span>
+          <h3 class="event-title">${ev.title}</h3>
+          <p class="event-desc">${ev.desc}</p>
+        </div>
+        <div class="event-foot">
+          <span style="color:var(--text-sub);">${ev.cols}列 / ${ev.time}s ${ev.suddenDeath ? '/ 1ミス終了' : ''}</span>
+          <span style="color:var(--gold);">1ST: ${top ? top.score + ' HITS' : '--'}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openEventActionModal(eventId) {
+  audio.playSelect(); selectedEventId = eventId;
+  const ev = RANKING_EVENTS.find(e => e.id === eventId);
+  const top = (state.leaderboards[eventId] || [])[0];
+  document.getElementById('ev-act-tag').textContent = ev.tag;
+  document.getElementById('ev-act-title').textContent = ev.title;
+  document.getElementById('ev-act-desc').textContent = ev.desc;
+  document.getElementById('ev-act-rule').textContent = `${ev.time}s / ${ev.cols}列${ev.suddenDeath ? ' / 1ミス即アウト' : ' / ミス続行OK'}`;
+  document.getElementById('ev-act-top').textContent = top ? `${top.score} HITS (${top.name})` : '--';
+  openModal('modal-event-action');
+}
+
+function showLeaderboard(eventId) {
+  const ev = RANKING_EVENTS.find(e => e.id === eventId);
+  const list = [...(state.leaderboards[eventId] || [])].sort((a, b) => b.score - a.score);
+  document.getElementById('lb-title').textContent = `RANKING // ${ev.title}`;
+  document.getElementById('lb-tbody').innerHTML = list.map((row, i) => `
+    <tr class="${row.isUser ? 'rank-row-me' : ''}">
+      <td class="${i === 0 ? 'rank-num-1' : ''}">#${i + 1}</td>
+      <td style="font-weight:800;">${escapeHtml(row.name)}${row.isUser ? ' <span style="color:var(--accent); font-size:10px;">[YOU]</span>' : ''}</td>
+      <td style="color:var(--accent); font-weight:800;">${row.score} HITS</td>
+      <td>${row.combo}</td>
+    </tr>
+  `).join('');
+  openModal('modal-leaderboard');
+}
+function escapeHtml(str) { return String(str).replace(/[&<>"']/g, s => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[s])); }
+
+function renderOperator() {
+  document.getElementById('stat-emblem-large').innerHTML = EMBLEMS[state.emblemIdx];
+  document.getElementById('stat-op-name').textContent = state.name;
+  document.getElementById('stat-story-prog').textContent = `${Object.keys(state.storyRecords).length} / ${STORY_STAGES.length}`;
+  document.getElementById('emblem-picker').innerHTML = EMBLEMS.map((svg, i) => `
+    <div class="emblem-opt ${state.emblemIdx === i ? 'selected' : ''}" onclick="setEmblem(${i})">${svg}</div>
+  `).join('');
+  document.getElementById('m-clears').textContent = state.stats.clears;
+  document.getElementById('m-purged').textContent = state.stats.purged.toLocaleString();
+  document.getElementById('m-combo').textContent = state.stats.maxCombo;
+  document.getElementById('m-ranked').textContent = state.stats.rankedCount;
+
+  const maxK = Math.max(1, ...state.stats.keyHits);
+  document.getElementById('key-stats-bars').innerHTML = ['S', 'D', 'F', 'J', 'K', 'L'].map((k, i) => `
+    <div class="kbar-row">
+      <div class="kbar-key">${k}</div>
+      <div class="kbar-track"><div class="kbar-fill" style="width:${(state.stats.keyHits[i] / maxK) * 100}%"></div></div>
+      <span style="width:45px; text-align:right; color:var(--text-sub);">${state.stats.keyHits[i]}</span>
+    </div>
+  `).join('');
+}
+function setEmblem(i) { audio.playSelect(); state.emblemIdx = i; save(); renderHUD(); renderOperator(); }
+
+function renderDirectives() {
+  const items = ACHIEVEMENTS.filter(a => a.tab === activeDirTab);
+  document.getElementById('ach-list').innerHTML = items.map(a => {
+    const cur = Math.min(a.target, a.cur()), pct = Math.floor((cur / a.target) * 100);
+    const claimed = state.claimedAch.includes(a.id), ready = !claimed && cur >= a.target;
+    const rewardLabel = a.rType === 'credits' ? `${a.rVal} CR` : `${a.rVal} CORE`;
+    return `
+      <div class="ach-row ${ready ? 'ready' : ''}">
+        <div>
+          <div style="font-weight:800; font-size:15px;">${a.title}</div>
+          <div style="font-size:12px; color:var(--text-sub); margin-top:2px;">${a.desc}</div>
+          <div class="ach-prog-bar"><div class="ach-prog-fill" style="width:${pct}%"></div></div>
+          <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-sub); margin-top:4px;">${cur} / ${a.target} (${pct}%)</div>
+        </div>
+        <button class="tac-btn ${claimed ? 'tac-btn-disabled' : ready ? 'tac-btn-gold' : 'tac-btn-disabled'}"
+                style="padding:10px 14px; font-size:12px; min-width:110px;" onclick="claimDir('${a.id}', event)">
+          ${claimed ? 'CLAIMED' : ready ? `CLAIM ${rewardLabel}` : rewardLabel}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+function claimDir(id, ev) {
+  const a = ACHIEVEMENTS.find(x => x.id === id);
+  if (!a || state.claimedAch.includes(id) || a.cur() < a.target) return;
+  audio.playReward(); state.claimedAch.push(id);
+  if (a.rType === 'credits') state.credits += a.rVal; else state.cores += a.rVal;
+  const r = ev.target.getBoundingClientRect(), sr = document.getElementById('client-shell').getBoundingClientRect();
+  emitSparks(r.left - sr.left + 40, r.top - sr.top + 15, '#eab308', 24);
+  save(); renderHUD(); renderDirectives(); toast(`REWARD ACQUIRED (+${a.rVal} ${a.rType.toUpperCase()})`);
+}
+
+function renderSupply() {
+  document.getElementById('supply-grid').innerHTML = SUPPLY_ITEMS.map(item => `
+    <div class="supply-card clip-cut-sm">
+      <div>
+        <div style="font-family:var(--font-mono); font-size:10px; color:var(--accent);">REQUISITION</div>
+        <div style="font-weight:800; font-size:15px; margin-top:4px;">${item.name}</div>
+        <div style="font-size:12px; color:var(--text-sub); margin-top:6px;">${item.desc}</div>
+      </div>
+      <button class="tac-btn ${item.costType === 'credits' ? 'tac-btn-gold' : 'tac-btn-primary'}"
+              style="width:100%; padding:9px; font-size:12px;" onclick="buySupply('${item.id}', event)">
+        PURCHASE // ${item.cost} ${item.costType === 'credits' ? 'CR' : 'CORE'}
+      </button>
+    </div>
+  `).join('');
+}
+function buySupply(id, ev) {
+  const item = SUPPLY_ITEMS.find(s => s.id === id);
+  if (item.costType === 'credits' && state.credits < item.cost) { audio.playDeny(); return toast('INSUFFICIENT CREDITS'); }
+  if (item.costType === 'cores' && state.cores < item.cost) { audio.playDeny(); return toast('INSUFFICIENT CORES'); }
+  if (item.costType === 'credits') state.credits -= item.cost; else state.cores -= item.cost;
+  item.fn(); audio.playReward();
+  const r = ev.target.getBoundingClientRect(), sr = document.getElementById('client-shell').getBoundingClientRect();
+  emitSparks(r.left - sr.left + 50, r.top - sr.top, '#00e5ff', 20);
+  save(); renderHUD(); toast(`ACQUIRED: ${item.name}`);
+}
+
+/* =========================================================
+   8. 4列 / 6列 + 縦連制御 + ドパガキモード ミニゲームエンジン
+   ========================================================= */
+let mgActive = false;
+let mgRows = [];
+let mgCols = 4;
+let mgHits = 0;
+let mgCombo = 0;
+let mgMaxCombo = 0;
+let mgTimerInterval = null;
+let mgLockUntil = 0;
+let mgSuddenDeath = false;
+let mgLowStreak = false;
+let mgDopagaki = false;
+let mgColStreak = 1; // 縦連カウンター
+
+const DOPA_WORDS = ['やりますねぇ！', '良い世、来いよ！', 'ファッ！？', '114514!!', '王道を征く', '迫真！', 'MAX!!', 'アッー！'];
+
+function nextColumnGenerator(prevCol) {
+  if (mgLowStreak) {
+    // 20秒モード：縦連がかなり出にくい＋最大3連続まで
+    if (mgColStreak < 3 && Math.random() < 0.08) {
+      mgColStreak++;
+      return prevCol;
+    }
+    const others = [];
+    for (let c = 0; c < mgCols; c++) if (c !== prevCol) others.push(c);
+    mgColStreak = 1;
+    return others[Math.floor(Math.random() * others.length)];
+  }
+  // 通常・オリジナル（本家同様、縦連も普通〜やや多めに出る）
+  if (Math.random() < 0.34) return prevCol;
+  return Math.floor(Math.random() * mgCols);
+}
+
+function startPianoGame({ modeTag, timeSec, cols = 4, norma = 0, suddenDeath = false, lowStreak = false, dopagaki = false }) {
+  mgActive = true;
+  mgCols = cols;
+  mgHits = 0;
+  mgCombo = 0;
+  mgMaxCombo = 0;
+  mgLockUntil = 0;
+  mgSuddenDeath = suddenDeath;
+  mgLowStreak = lowStreak;
+  mgDopagaki = dopagaki;
+  mgColStreak = 1;
+
+  // 4行生成（最上段がindex 0、最下段がindex 3）
+  mgRows = [0, 0, 0, Math.floor(Math.random() * mgCols)];
+  for (let r = 2; r >= 0; r--) {
+    mgRows[r] = nextColumnGenerator(mgRows[r + 1]);
+  }
+
+  const overlay = document.getElementById('minigame-overlay');
+  overlay.classList.toggle('dopagaki-active', dopagaki);
+
+  document.getElementById('mg-mode-tag').textContent = modeTag;
+  document.getElementById('mg-hits-disp').textContent = '0';
+  document.getElementById('mg-norma-disp').textContent = norma > 0 ? ` / ${norma}` : '';
+  document.getElementById('mg-combo-disp').textContent = '0';
+  document.getElementById('mg-big-timer').textContent = `TIME:${timeSec}`;
+
+  renderGridBoard();
+  overlay.classList.add('active');
+  audio.playGameStart();
+
+  if (mgTimerInterval) clearInterval(mgTimerInterval);
+  const startTime = performance.now();
+  const endTime = startTime + timeSec * 1000;
+
+  mgTimerInterval = setInterval(() => {
+    if (!mgActive) return;
+    const remMs = Math.max(0, endTime - performance.now());
+    const remSec = Math.ceil(remMs / 1000);
+    document.getElementById('mg-big-timer').textContent = `TIME:${remSec}`;
+    if (remMs <= 0) finishPianoGame(false);
+  }, 40);
+}
+
+function renderGridBoard() {
+  const grid = document.getElementById('piano-grid');
+  grid.className = `piano-grid cols-${mgCols}`;
+  const imgSrc = getMemeImageSrc();
+  const keyLabels = mgCols === 6 ? ['S', 'D', 'F', 'J', 'K', 'L'] : ['D', 'F', 'J', 'K'];
+  let html = '';
+
+  for (let r = 0; r < 4; r++) {
+    const targetCol = mgRows[r];
+    for (let c = 0; c < mgCols; c++) {
+      const hasMeme = (c === targetCol);
+      const isBottomRow = (r === 3);
+      html += `
+        <div class="piano-cell row-${r} ${isBottomRow ? 'target-row-hint' : ''}"
+             data-col="${c}"
+             onpointerdown="handleColumnInput(${c}, this, event)">
+          ${hasMeme ? `<img class="meme-tile-img" src="${imgSrc}" alt="">` : ''}
+          ${isBottomRow ? `<span class="col-key-hint">${keyLabels[c]}</span>` : ''}
+        </div>
+      `;
+    }
+  }
+  grid.innerHTML = html;
+}
+
+function spawnDopaEffect(col) {
+  const wrap = document.getElementById('piano-board-wrap');
+  wrap.classList.remove('dopa-shake');
+  void wrap.offsetWidth;
+  wrap.classList.add('dopa-shake');
+
+  const sr = document.getElementById('client-shell').getBoundingClientRect();
+  const x = ((col + 0.5) / mgCols) * sr.width;
+  const y = sr.height * 0.72;
+  const colors = ['#ff2a85', '#00e5ff', '#ffe600', '#39ff14', '#ffffff'];
+  emitSparks(x, y, colors[mgHits % colors.length], 22, 1.45);
+
+  if (mgHits % 3 === 0 || mgCombo % 10 === 0) {
+    const call = document.createElement('div');
+    call.className = 'dopa-callout';
+    call.textContent = DOPA_WORDS[Math.floor(Math.random() * DOPA_WORDS.length)];
+    call.style.left = `${Math.max(18, Math.min(82, ((col + 0.5) / mgCols) * 100))}%`;
+    call.style.top = `${35 + Math.random() * 30}%`;
+    wrap.appendChild(call);
+    setTimeout(() => call.remove(), 560);
+  }
+}
+
+function handleColumnInput(col, cellEl = null, ev = null) {
+  if (ev) ev.preventDefault();
+  if (!mgActive) return;
+  const now = performance.now();
+  if (now < mgLockUntil) return;
+
+  const targetCol = mgRows[3];
+  // 統計記録 (4列時 D,F,J,K は index 1,2,3,4 にマッピング)
+  const statIdx = mgCols === 6 ? col : (col + 1);
+  state.stats.keyHits[statIdx]++;
+
+  if (col === targetCol) {
+    mgHits++;
+    mgCombo++;
+    mgMaxCombo = Math.max(mgMaxCombo, mgCombo);
+    state.stats.purged++;
+    audio.playTileHit(mgHits, mgDopagaki);
+
+    // 1段下に送り、新しい最上段を生成
+    mgRows.pop();
+    mgRows.unshift(nextColumnGenerator(mgRows[0]));
+
+    document.getElementById('mg-hits-disp').textContent = mgHits;
+    document.getElementById('mg-combo-disp').textContent = mgCombo;
+    renderGridBoard();
+
+    const hitCell = document.querySelector(`.piano-cell.row-3[data-col="${col}"]`);
+    if (hitCell) {
+      hitCell.classList.add('hit-flash');
+      setTimeout(() => hitCell.classList.remove('hit-flash'), 80);
+    }
+    if (mgDopagaki) spawnDopaEffect(col);
+  } else {
+    // ミス（白マス）
+    audio.playMiss();
+    mgCombo = 0;
+    document.getElementById('mg-combo-disp').textContent = '0';
+
+    const errCell = cellEl || document.querySelector(`.piano-cell.row-3[data-col="${col}"]`);
+    if (errCell) {
+      errCell.classList.add('error-flash');
+      setTimeout(() => errCell.classList.remove('error-flash'), 220);
+    }
+
+    if (mgSuddenDeath) {
+      finishPianoGame(true);
+      return;
+    }
+    const guardActive = activePlayContext?.shieldUsed;
+    mgLockUntil = now + (guardActive ? 100 : 240);
+  }
+}
+
+function abortPianoGame() {
+  mgActive = false;
+  if (mgTimerInterval) { clearInterval(mgTimerInterval); mgTimerInterval = null; }
+  document.getElementById('minigame-overlay').classList.remove('active');
+}
+document.getElementById('mg-abort-btn').onclick = () => { audio.playClick(); abortPianoGame(); };
+
+function finishPianoGame(failedSuddenDeath) {
+  mgActive = false;
+  if (mgTimerInterval) { clearInterval(mgTimerInterval); mgTimerInterval = null; }
+  document.getElementById('minigame-overlay').classList.remove('active');
+  state.stats.maxCombo = Math.max(state.stats.maxCombo, mgMaxCombo);
+
+  if (!activePlayContext) return;
+
+  if (activePlayContext.mode === 'story') {
+    const st = STORY_STAGES[activePlayContext.stageIdx];
+    const cleared = mgHits >= st.target;
+    document.getElementById('st-res-hits').textContent = `${mgHits} / ${st.target}`;
+    document.getElementById('st-res-combo').textContent = mgMaxCombo;
+
+    if (cleared) {
+      audio.playClear();
+      const ratio = mgHits / st.target;
+      const stars = ratio >= 1.25 ? 3 : ratio >= 1.08 ? 2 : 1;
+      const prev = state.storyRecords[st.id];
+      state.storyRecords[st.id] = { hits: Math.max(mgHits, prev?.hits || 0), stars: Math.max(stars, prev?.stars || 0) };
+      if (activePlayContext.stageIdx === state.unlockedStoryIdx && state.unlockedStoryIdx < STORY_STAGES.length - 1) {
+        state.unlockedStoryIdx++;
+      }
+      state.credits += 450; state.exp += 45;
+      if (state.exp >= 100) { state.lv++; state.exp -= 100; state.cores += 15; }
+      state.stats.clears++;
+
+      document.getElementById('st-res-status').textContent = 'やりますねぇ！(CLEARED)';
+      document.getElementById('st-res-status').style.color = 'var(--accent)';
+      document.getElementById('st-res-detail').textContent = `RANK ${stars===3?'S':stars===2?'A':'B'} // REWARD: +450 CR`;
+      emitSparks(canvas.width / 2, canvas.height / 2, '#00e5ff', 35);
+    } else {
+      audio.playDeny();
+      document.getElementById('st-res-status').textContent = 'ぬわあああん！(FAILED)';
+      document.getElementById('st-res-status').style.color = 'var(--warn)';
+      document.getElementById('st-res-detail').textContent = `目標の ${st.target} HITS に届きませんでした`;
+    }
+    save(); renderHUD(); renderStoryMap(); renderOperator(); renderDirectives();
+    openModal('modal-story-result');
+  } else if (activePlayContext.mode === 'ranking') {
+    audio.playClear();
+    const ev = RANKING_EVENTS.find(e => e.id === activePlayContext.eventId);
+    pendingRankResult = { eventId: ev.id, score: mgHits, combo: mgMaxCombo, suddenFail: failedSuddenDeath };
+    document.getElementById('rank-res-header').textContent = failedSuddenDeath ? 'OUT!! // MISS DETECTED' : 'TIME UP // REGISTER RECORD';
+    document.getElementById('res-ev-name').textContent = ev.title + (failedSuddenDeath ? ' (1ミス終了)' : '');
+    document.getElementById('res-score').textContent = `${mgHits} HITS`;
+    document.getElementById('res-combo').textContent = `MAX COMBO: ${mgMaxCombo}`;
+    document.getElementById('rank-name-input').value = state.name;
+    save(); renderOperator();
+    openModal('modal-rank-submit');
+  }
+}
+
+/* =========================================================
+   9. ストーリー会話・開始演出・キーボードフル操作対応
+   ========================================================= */
+let dlgLines = [], dlgIdx = 0, dlgOnComplete = null;
+function playStoryDialogue(stage, onComplete) {
+  dlgLines = stage.dialogue || [{ speaker: '野獣先輩', portrait: 0, text: 'いくぞおおお！' }];
+  dlgIdx = 0; dlgOnComplete = onComplete;
+  document.getElementById('dlg-ep-tag').textContent = `${stage.id} // ${stage.name}`;
+  showDialogueStep();
+  document.getElementById('story-dialogue-overlay').classList.add('active');
+}
+function showDialogueStep() {
+  const line = dlgLines[dlgIdx];
+  document.getElementById('dlg-speaker').textContent = line.speaker;
+  document.getElementById('dlg-text').textContent = line.text;
+  document.getElementById('dlg-portrait').innerHTML = EMBLEMS[line.portrait % EMBLEMS.length];
+  document.getElementById('dlg-next-hint').textContent = (dlgIdx === dlgLines.length - 1) ? 'CLICK / ENTER TO START >>' : 'CLICK / ENTER TO CONTINUE >>';
+}
+function advanceDialogue() {
+  audio.playClick(); dlgIdx++;
+  if (dlgIdx >= dlgLines.length) {
+    document.getElementById('story-dialogue-overlay').classList.remove('active');
+    if (dlgOnComplete) dlgOnComplete();
+  } else showDialogueStep();
+}
+function skipDialogue() {
+  audio.playClick();
+  document.getElementById('story-dialogue-overlay').classList.remove('active');
+  if (dlgOnComplete) dlgOnComplete();
+}
+document.getElementById('dlg-box').onclick = advanceDialogue;
+document.getElementById('dlg-skip-btn').onclick = skipDialogue;
+
+document.getElementById('btn-sd-read').onclick = () => {
+  audio.playSelect(); closeModal('modal-story-detail');
+  playStoryDialogue(STORY_STAGES[selectedStoryIdx], null);
+};
+
+document.getElementById('btn-sd-play').onclick = () => {
+  if (state.energy < 15) { audio.playDeny(); return toast('スタミナ不足です（ショップのアイスティーで回復できます）'); }
+  audio.playSelect(); closeModal('modal-story-detail');
+  const st = STORY_STAGES[selectedStoryIdx];
+  playStoryDialogue(st, () => {
+    state.energy -= 15;
+    const bonusTime = activeModules.has('multiplier') ? 3 : 0;
+    const shieldUsed = activeModules.has('shield');
+    activeModules.forEach(k => state.modules[k] = Math.max(0, state.modules[k] - 1));
+    activeModules.clear();
+    save(); renderHUD();
+
+    activePlayContext = { mode: 'story', stageIdx: selectedStoryIdx, shieldUsed };
+    runLaunchCinematic(`STORY ${st.id} // ${st.name}`, 4, () => {
+      startPianoGame({ modeTag: `${st.id} // ${st.name}`, timeSec: st.time + bonusTime, norma: st.target });
+    });
+  });
+};
+
+document.getElementById('btn-ev-view-rank').onclick = () => { audio.playClick(); closeModal('modal-event-action'); showLeaderboard(selectedEventId); };
+document.getElementById('btn-ev-play').onclick = () => { audio.playSelect(); closeModal('modal-event-action'); startRankedPlay(selectedEventId); };
+document.getElementById('btn-lb-play-now').onclick = () => { audio.playSelect(); closeModal('modal-leaderboard'); startRankedPlay(selectedEventId); };
+
+function startRankedPlay(eventId) {
+  const ev = RANKING_EVENTS.find(e => e.id === eventId);
+  activePlayContext = { mode: 'ranking', eventId };
+  runLaunchCinematic(`RANKED // ${ev.title}`, ev.cols, () => {
+    startPianoGame({
+      modeTag: ev.title, timeSec: ev.time, cols: ev.cols,
+      suddenDeath: ev.suddenDeath, lowStreak: ev.lowStreak, dopagaki: ev.dopagaki
+    });
+  });
+}
+
+function runLaunchCinematic(subtitle, cols, onReady) {
+  const overlay = document.getElementById('launch-cinematic');
+  const numEl = document.getElementById('cinematic-num');
+  document.getElementById('cinematic-sub').textContent = subtitle;
+  document.getElementById('cinematic-keys-hint').textContent = cols === 6 ? 'READY: [S] [D] [F] [J] [K] [L]' : 'READY: [D] [F] [J] [K]';
+  overlay.classList.add('active');
+  const steps = ['3', '2', '1', 'GO'];
+  let i = 0; numEl.textContent = steps[0]; numEl.style.color = '#fff'; audio.playTick();
+  const timer = setInterval(() => {
+    i++;
+    if (i >= steps.length) { clearInterval(timer); overlay.classList.remove('active'); onReady(); }
+    else {
+      numEl.textContent = steps[i];
+      if (steps[i] === 'GO') { numEl.style.color = 'var(--accent)'; emitSparks(canvas.width/2, canvas.height/2, '#00e5ff', 28); }
+      else audio.playTick();
+    }
+  }, 420);
+}
+
+document.getElementById('btn-submit-ranking').onclick = () => {
+  if (!pendingRankResult) return;
+  const inputName = document.getElementById('rank-name-input').value.trim() || state.name;
+  const { eventId, score, combo } = pendingRankResult;
+  audio.playReward();
+  const board = state.leaderboards[eventId] || [];
+  board.push({ name: inputName, score, combo, isUser: true });
+  board.sort((a, b) => b.score - a.score);
+  state.leaderboards[eventId] = board.slice(0, 15);
+  state.stats.rankedCount++; state.credits += 300;
+  save(); renderHUD(); renderRankingEvents(); renderOperator(); renderDirectives();
+  closeModal('modal-rank-submit'); showLeaderboard(eventId);
+  emitSparks(canvas.width / 2, canvas.height / 2, '#eab308', 30);
+  toast(`REGISTERED AS "${inputName}"!`);
+  pendingRankResult = null;
+};
+
+/* --- グローバルキーボード操作（キーボードだけで完結） --- */
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+
+  // 1. ミニゲームプレイ中
+  if (mgActive) {
+    if (k === 'escape') { audio.playClick(); abortPianoGame(); return; }
+    const map4 = { 'd': 0, 'f': 1, 'j': 2, 'k': 3 };
+    const map6 = { 's': 0, 'd': 1, 'f': 2, 'j': 3, 'k': 4, 'l': 5 };
+    const col = mgCols === 6 ? map6[k] : map4[k];
+    if (col !== undefined) { e.preventDefault(); handleColumnInput(col); }
+    return;
+  }
+
+  // 2. ブート画面中
+  const bootEl = document.getElementById('boot-screen');
+  if (!bootEl.classList.contains('hidden')) {
+    if (k === 'enter' || k === ' ') {
+      const btn = document.getElementById('btn-enter-client');
+      if (btn.style.display !== 'none') btn.click();
+    }
+    return;
+  }
+
+  // 3. ストーリーダイアログ中
+  if (document.getElementById('story-dialogue-overlay').classList.contains('active')) {
+    if (k === 'enter' || k === ' ') { e.preventDefault(); advanceDialogue(); }
+    else if (k === 'escape') { e.preventDefault(); skipDialogue(); }
+    return;
+  }
+
+  // 4. 入力欄フォーカス中以外でのモーダル/画面操作
+  const inInput = document.activeElement && document.activeElement.tagName === 'INPUT';
+  if (k === 'escape') {
+    document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+    return;
+  }
+  if (!inInput && (k === 'enter' || k === ' ')) {
+    if (document.getElementById('modal-story-detail').classList.contains('open')) {
+      e.preventDefault(); document.getElementById('btn-sd-play').click();
+    } else if (document.getElementById('modal-event-action').classList.contains('open')) {
+      e.preventDefault(); document.getElementById('btn-ev-play').click();
+    } else if (document.getElementById('modal-story-result').classList.contains('open')) {
+      e.preventDefault(); closeModal('modal-story-result');
+    } else if (document.getElementById('modal-leaderboard').classList.contains('open')) {
+      e.preventDefault(); document.getElementById('btn-lb-play-now').click();
+    }
+  }
+  if (inInput && k === 'enter' && document.getElementById('modal-rank-submit').classList.contains('open')) {
+    document.getElementById('btn-submit-ranking').click();
+  }
+});
+
+/* =========================================================
+   10. ナビ・設定・メール・起動処理
+   ========================================================= */
+function switchTab(id) {
+  document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+}
+function quickGoShop() { audio.playClick(); switchTab('view-supply'); }
+document.querySelectorAll('.nav-item').forEach(b => { b.onclick = () => { audio.playClick(); switchTab(b.dataset.tab); }; });
+document.getElementById('btn-hud-profile').onclick = () => { audio.playClick(); switchTab('view-operator'); };
+document.querySelectorAll('[data-dtab]').forEach(b => {
+  b.onclick = () => {
+    audio.playClick(); activeDirTab = b.dataset.dtab;
+    document.querySelectorAll('[data-dtab]').forEach(x => x.classList.remove('tac-btn-primary'));
+    b.classList.add('tac-btn-primary'); renderDirectives();
+  };
+});
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { audio.playClick(); document.getElementById(id).classList.remove('open'); }
+
+function openSettingsModal() {
+  audio.playClick();
+  document.getElementById('set-name').value = state.name;
+  document.getElementById('set-meme-preview').src = getMemeImageSrc();
+  document.getElementById('set-se').value = state.settings.se;
+  document.getElementById('set-bgm').classList.toggle('on', state.settings.bgm);
+  document.getElementById('set-fx').classList.toggle('on', state.settings.fx);
+  renderVoiceSlotsUI();
+  openModal('modal-settings');
+}
+document.getElementById('btn-settings').onclick = openSettingsModal;
+document.getElementById('set-name').oninput = (e) => { state.name = e.target.value.trim() || 'TADOKORO'; save(); renderHUD(); renderOperator(); };
+document.getElementById('set-se').oninput = (e) => { state.settings.se = Number(e.target.value); audio.seVol = state.settings.se / 100; save(); };
+document.getElementById('set-bgm').onclick = function() { this.classList.toggle('on'); state.settings.bgm = this.classList.contains('on'); audio.toggleBGM(state.settings.bgm); audio.playClick(); save(); };
+document.getElementById('set-fx').onclick = function() { this.classList.toggle('on'); state.settings.fx = this.classList.contains('on'); fxEnabled = state.settings.fx; document.getElementById('scanlines').style.display = fxEnabled ? 'block' : 'none'; audio.playClick(); save(); };
+document.getElementById('btn-wipe-save').onclick = () => { if (confirm('セーブデータを初期化しますか？')) { localStorage.removeItem('meme_overdrive_v5'); location.reload(); } };
+
+document.getElementById('btn-mail').onclick = () => {
+  audio.playClick();
+  document.getElementById('mail-body').innerHTML = MAILS.map(m => {
+    const claimed = state.claimedMails.includes(m.id);
+    return `
+      <div style="background:#0b0e15; border:1px solid var(--border-dim); padding:14px; margin-bottom:10px;">
+        <div style="font-weight:800; font-size:14px; color:var(--accent);">${m.title}</div>
+        <div style="font-size:12px; color:var(--text-sub); margin:6px 0 12px;">${m.desc}</div>
+        <button class="tac-btn ${claimed ? 'tac-btn-disabled' : 'tac-btn-gold'}" style="padding:7px 14px; font-size:11px;" onclick="claimMail('${m.id}')">
+          ${claimed ? 'RECEIVED' : `CLAIM (${m.credits} CR // ${m.cores} CORE)`}
+        </button>
+      </div>
+    `;
+  }).join('');
+  openModal('modal-mail');
+};
+function claimMail(id) {
+  if (state.claimedMails.includes(id)) return;
+  const m = MAILS.find(x => x.id === id);
+  audio.playReward(); state.claimedMails.push(id); state.credits += m.credits; state.cores += m.cores;
+  save(); renderHUD(); document.getElementById('btn-mail').click(); toast('REWARD CLAIMED');
+}
+
+async function initVoicesOnBoot() {
+  for (const slot of ['start', 'hit', 'miss', 'clear']) {
+    const src = state.customVoices[slot] || CUSTOM_VOICE_URLS[slot];
+    if (src) await audio.loadVoiceDataUrl(slot, src);
+  }
+}
+
+function boot() {
+  audio.seVol = state.settings.se / 100; fxEnabled = state.settings.fx;
+  document.getElementById('scanlines').style.display = fxEnabled ? 'block' : 'none';
+  renderHUD(); renderStoryMap(); renderRankingEvents(); renderOperator(); renderDirectives(); renderSupply();
+
+  let pct = 0;
+  const fill = document.getElementById('boot-bar-fill'), pctTxt = document.getElementById('boot-pct');
+  const t = setInterval(() => {
+    pct += Math.floor(Math.random() * 20) + 14;
+    if (pct >= 100) {
+      pct = 100; clearInterval(t); fill.style.width = '100%'; pctTxt.textContent = '100%';
+      setTimeout(() => {
+        document.getElementById('boot-progress-wrap').style.display = 'none';
+        document.getElementById('btn-enter-client').style.display = 'inline-flex';
+      }, 150);
+    } else {
+      fill.style.width = `${pct}%`; pctTxt.textContent = `${pct}%`;
+    }
+  }, 75);
+
+  document.getElementById('btn-enter-client').onclick = async () => {
+    audio.init(); audio.playSelect();
+    await initVoicesOnBoot();
+    if (state.settings.bgm) audio.toggleBGM(true);
+    document.getElementById('boot-screen').classList.add('hidden');
+  };
+}
+boot();
+</script>
+</body>
+</html>
